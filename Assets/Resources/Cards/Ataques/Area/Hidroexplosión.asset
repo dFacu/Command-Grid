@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: "Hidroexplosi\xF3n"
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: "Hidroexplosi\xF3n"
+  type: 1
+  image: {fileID: 21300000, guid: 5216ebfca96ff0d43b50d91d4616ca51, type: 3}
+  cost: 4
+  description: 
+  effectType: 8
+  elements: 0
+  targetElement: 0
+  value: 2
+  distance: 9
+  duration: 0
+  areaShape: 3
+  areaSize: 2
+  effectForFavoredElement: 0
+  favoredElement: 0
+  effectForOtherElements: 0
+  excludedElement: 0
+  prefab: {fileID: 0}
+  rarity: R
+  particlePrefab: {fileID: 6261345114989098648, guid: f66e2be959a7d4e4e8b050df54d1af73, type: 3}

@@ -389,7 +389,7 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        zone.Initialize(card, tile);
+        zone.Initialize(card, tile, owner);
 
         Debug.Log($"Se colocó la zona {card.cardName} en {tile.name}.");
 

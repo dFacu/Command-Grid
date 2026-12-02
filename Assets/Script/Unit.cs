@@ -55,17 +55,14 @@ public class Unit : MonoBehaviour
 
     public void Initialize(PlayerResources ownerRef) {  owner = ownerRef; }
 
+
     public void MoveTo(Vector2Int cell)
     {
-        int distance = Mathf.Abs(cell.x - currentCell.x)
-                     + Mathf.Abs(cell.y - currentCell.y);
+        int distance = Mathf.Abs(cell.x - currentCell.x) +
+                       Mathf.Abs(cell.y - currentCell.y);
 
-        int availableMovement = movementRange;
-
-        if (EffectZone.IsInsideMovementPenalty(this, cell))
-        {
-            availableMovement = Mathf.FloorToInt(movementRange * 0.5f);
-        }
+        // Obtener el movimiento permitido considerando las zonas.
+        int availableMovement = EffectZone.GetMovementRange(this, cell);
 
         if (distance > availableMovement)
         {
@@ -79,8 +76,13 @@ public class Unit : MonoBehaviour
         currentCell = cell;
         hasMovedThisTurn = true;
 
+        // Comprobar el daño de las zonas de Fuego.
+        EffectZone.CheckFireMovement(this, cell);
+
+        // Comprobar la pasiva del Heraldo.
         CheckHeraldoReaction();
     }
+
 
     public void TakeDamage(int dmg)
     {
@@ -252,24 +254,24 @@ public class Unit : MonoBehaviour
 
     public int GetCardCost(CardSO card)
     {
+        if (card == null)
+            return 0;
+
         int finalCost = card.cost;
 
-        if (!hasOrquestadorPassive)
-            return finalCost;
-
-        // Las cartas All no activan ni consumen Resonancia.
-        if (card.elements == Element.All)
-            return finalCost;
-
-        // Si hay resonancia disponible y la carta es de
-        // un elemento diferente al primero utilizado.
-        if (resonanceAvailable &&
+        // Pasiva del Orquestador.
+        if (hasOrquestadorPassive &&
+            card.elements != Element.All &&
+            resonanceAvailable &&
             card.elements != firstResonanceElement)
         {
             finalCost = Mathf.Max(0, finalCost - 1);
         }
 
-        return finalCost;
+        // Descuento del Nexus.
+        finalCost -= EffectZone.GetNexusDiscount(this, card);
+
+        return Mathf.Max(0, finalCost);
     }
 
     public void RegisterElementalCard(CardSO card)

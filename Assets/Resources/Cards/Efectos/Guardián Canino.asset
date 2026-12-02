@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
-  m_Name: "Halc\xF3n Rojo"
+  m_Name: "Guardi\xE1n Canino"
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
-  cardName: "Halc\xF3n Rojo"
+  cardName: "Guardi\xE1n Canino"
   type: 1
-  image: {fileID: 21300000, guid: 7d36dc3fadce40d4a98a8016b41a640a, type: 3}
+  image: {fileID: 21300000, guid: 708730af6ce970f499b267d318f7c9bd, type: 3}
   cost: 1
-  description: ....
-  effectType: 3
-  elements: 2
+  description: 
+  effectType: 9
+  elements: 0
   targetElement: 0
-  value: 1
-  distance: 1
+  value: 4
+  distance: 8
   duration: 0
   areaShape: 0
   areaSize: 0
@@ -30,5 +30,5 @@ MonoBehaviour:
   effectForOtherElements: 0
   excludedElement: 0
   prefab: {fileID: 0}
-  rarity: C
-  particlePrefab: {fileID: 4021103657954561961, guid: 5c755f9bc5253ea418e919994537dcc7, type: 3}
+  rarity: R
+  particlePrefab: {fileID: 3280519133390621005, guid: a71be3e7990efb040a07565c43cbb198, type: 3}

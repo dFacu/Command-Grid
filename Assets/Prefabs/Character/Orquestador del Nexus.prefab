@@ -252,7 +252,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   owner: {fileID: 0}
   HasElement: 1
-  maxHealth: 8
+  maxHealth: 6
   health: 0
   movementRange: 2
   marker: {fileID: 513453185102261487}
@@ -268,6 +268,7 @@ MonoBehaviour:
   convergenceUsed: 0
   resonanceAvailable: 0
   firstResonanceElement: 0
+  hasSagePassive: 0
 --- !u!23 &8443716739738424933
 MeshRenderer:
   m_ObjectHideFlags: 0

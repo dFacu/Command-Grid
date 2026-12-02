@@ -91,6 +91,9 @@ public class PlayerResources : MonoBehaviour
 
     public void StartTurn(bool isFirstPlayer)
     {
+        EffectZone.ResetMovementEffects();
+        EffectZone.ResetNexusDiscount(this);    
+
         if (turnNumber == 1)
         {
             currentPoints = isFirstPlayer ? 1 : 2;
@@ -146,11 +149,10 @@ public class PlayerResources : MonoBehaviour
 
     public void EndTurn()
     {
-        // Activar las pasivas que dependen de cómo termina el turno.
+        ActivateZoneEndTurnEffects();
         ActivateSagePassive();
 
         turnNumber++;
-
         ResetTurn();
     }
 
@@ -206,6 +208,22 @@ public class PlayerResources : MonoBehaviour
                     );
                 }
             }
+        }
+    }
+
+    private void ActivateZoneEndTurnEffects()
+    {
+        foreach (GameObject unitObject in units)
+        {
+            if (unitObject == null)
+                continue;
+
+            Unit unit = unitObject.GetComponent<Unit>();
+
+            if (unit == null)
+                continue;
+
+            EffectZone.ApplyEndTurnEffects(unit);
         }
     }
 }

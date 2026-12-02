@@ -124,7 +124,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         {
             CardUI card = GetComponent<CardUI>();
 
-            if (card.cost <= Manager.Instance.player.currentPoints)
+            if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
             {
                 if (Input.mousePosition.y > cardPlay.y)
                 {
@@ -140,7 +140,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     {
         CardUI card = GetComponent<CardUI>();
 
-        if (card.cost <= Manager.Instance.player.currentPoints)
+        if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
         {
             glowEffect.SetActive(true);
             rectTransform.localScale = originalScale * selectScale;
@@ -152,7 +152,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     {
         CardUI card = GetComponent<CardUI>();
 
-        if (card.cost <= Manager.Instance.player.currentPoints)
+        if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
         {
             //Set the card's rotation to zero
             rectTransform.localRotation = Quaternion.identity;
@@ -206,9 +206,12 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                         // Pagar el coste calculado.
                         Manager.Instance.player.SpendPoints(finalCost);
 
-                        // Registrar las pasivas del Orquestador.
                         if (sourceUnit != null)
+                        {
                             sourceUnit.RegisterElementalCard(card);
+
+                            EffectZone.RegisterNexusCardUse(sourceUnit, card);
+                        }
 
                         HandManager handManager = FindAnyObjectByType<HandManager>();
 
@@ -258,4 +261,18 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             playPosition.y = canvasRectTranform.rect.height * segmentY;
         }
     }
+
+    private int GetCurrentCardCost(CardUI card)
+    {
+        if (card == null || card.cardData == null)
+            return 0;
+
+        Unit sourceUnit = Manager.Instance.player.selectedUnit;
+
+        return sourceUnit != null
+            ? sourceUnit.GetCardCost(card.cardData)
+            : card.cardData.cost;
+    }
+
+
 }

@@ -15,7 +15,7 @@ MonoBehaviour:
   cardName: Marea Devastadora
   type: 1
   image: {fileID: 21300000, guid: cc92d9537e6c1e24990fa436874fb99f, type: 3}
-  cost: 5
+  cost: 4
   description: ....
   effectType: 3
   elements: 3

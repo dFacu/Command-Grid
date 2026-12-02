@@ -10,25 +10,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
-  m_Name: Furia detonante
+  m_Name: Flecha de la Tormenta
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
-  cardName: Furia detonante
+  cardName: Flecha de la Tormenta
   type: 1
-  image: {fileID: 21300000, guid: dd9f0fa5d20e1364497f5d93c510529f, type: 3}
+  image: {fileID: 21300000, guid: 2ec10d81a7fcb4d4d8a6e8c41347a455, type: 3}
   cost: 3
-  description: 
-  effectType: 8
-  elements: 0
+  description: ....
+  effectType: 3
+  elements: 4
   targetElement: 0
   value: 3
-  distance: 5
+  distance: 3
   duration: 0
-  areaShape: 3
-  areaSize: 2
+  areaShape: 0
+  areaSize: 0
   effectForFavoredElement: 0
   favoredElement: 0
   effectForOtherElements: 0
   excludedElement: 0
   prefab: {fileID: 0}
   rarity: R
-  particlePrefab: {fileID: 4593184484909914552, guid: 2e1e9506f5904a64b81744324fb7cd50, type: 3}
+  particlePrefab: {fileID: 1141330259687333427, guid: 6718dc24203da53468af9ada8fef7d6d, type: 3}

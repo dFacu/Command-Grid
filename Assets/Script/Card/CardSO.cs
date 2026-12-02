@@ -9,8 +9,12 @@ public enum ZoneEffectType
     AttackBonus,
     Heal,
     ReduceMovement,
-    AttackReduction
+    AttackReduction,
+    DamageOnMove,
+    Shield,
+    ManaDiscount
 }
+
 public enum CardType 
 { 
     Unit,

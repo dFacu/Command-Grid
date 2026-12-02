@@ -17,56 +17,51 @@ public class EffectZone : MonoBehaviour
 
     private Renderer[] affectedRenderers;
     private MaterialPropertyBlock propertyBlock;
+    private HashSet<int> unitsDamagedThisTurn = new HashSet<int>();
+
+    private PlayerResources zoneOwner;
+
+    private HashSet<PlayerResources> nexusDiscountUsed =
+        new HashSet<PlayerResources>();
+
+
+
 
     private Dictionary<Renderer, Color> originalColors =
     new Dictionary<Renderer, Color>();
 
     public GameObject effect;
 
-    public void Initialize(CardSO card, TileClick tile)
+    public void Initialize(CardSO card, TileClick tile, PlayerResources owner)
     {
         if (card == null || tile == null)
             return;
 
         cardData = card;
         centerTile = tile;
+        zoneOwner = owner;
         turnsRemaining = card.duration;
         initialized = true;
 
-       // PaintZone();
-        effect.GetComponent<ParticleSystem>().Play();
+        // PaintZone();
+
+        if (effect != null)
+        {
+            ParticleSystem particles = effect.GetComponent<ParticleSystem>();
+
+            if (particles != null)
+                particles.Play();
+        }
+
         Debug.Log($"Zona {card.cardName} creada.");
     }
-
     // Comprueba si una unidad está dentro de la zona.
     public bool ContainsUnit(Unit unit)
     {
         if (!initialized || unit == null || centerTile == null)
             return false;
 
-        TileClick[] cells =
-            FindObjectsByType<TileClick>(FindObjectsSortMode.None);
-
-        int radius = Mathf.Max(0, (cardData.areaSize - 1) / 2);
-
-        foreach (TileClick cell in cells)
-        {
-            if (cell == null || cell.unitInCell != unit.gameObject)
-                continue;
-
-            int dx = Mathf.Abs(
-                cell.cellCoords.x - centerTile.cellCoords.x
-            );
-
-            int dy = Mathf.Abs(
-                cell.cellCoords.y - centerTile.cellCoords.y
-            );
-
-            // Área cuadrada: por ejemplo, 3x3 casillas.
-            return dx <= radius && dy <= radius;
-        }
-
-        return false;
+        return ContainsCell(unit.currentCell);
     }
 
     // Bonus de ataque para las unidades del elemento favorecido.
@@ -305,4 +300,251 @@ public class EffectZone : MonoBehaviour
 
         return false;
     }
+
+
+    // cálculo de movimiento
+    public static int GetMovementRange(Unit unit, Vector2Int destination)
+    {
+        if (unit == null)
+            return 0;
+
+        int availableMovement = unit.movementRange;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            if (!zone.ContainsCell(destination))
+                continue;
+
+            if (unit.HasElement == zone.cardData.favoredElement)
+                continue;
+
+            if (zone.cardData.effectForOtherElements != ZoneEffectType.ReduceMovement)
+                continue;
+
+            int zoneMovement = availableMovement;
+
+            // Ondas Resonantes: reduce el movimiento a la mitad.
+            if (zone.cardData.elements == Element.Water)
+            {
+                zoneMovement = Mathf.FloorToInt(unit.movementRange * 0.5f);
+            }
+
+            // Bastión Ancestral: reduce el movimiento en 1.
+            else if (zone.cardData.elements == Element.Earth)
+            {
+                zoneMovement = Mathf.Max(0, unit.movementRange - 1);
+            }
+
+            availableMovement = Mathf.Min(availableMovement, zoneMovement);
+        }
+
+        return availableMovement;
+    }
+
+
+    // daño del Dominio de las Cenizas
+    public static void CheckFireMovement(Unit unit, Vector2Int destination)
+    {
+        if (unit == null || unit.HasElement == Element.Fire)
+            return;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            if (zone.cardData.elements != Element.Fire)
+                continue;
+
+            if (zone.cardData.effectForOtherElements != ZoneEffectType.DamageOnMove)
+                continue;
+
+            if (!zone.ContainsCell(destination))
+                continue;
+
+            int unitID = unit.GetInstanceID();
+
+            if (zone.unitsDamagedThisTurn.Contains(unitID))
+                continue;
+
+            zone.unitsDamagedThisTurn.Add(unitID);
+
+            unit.TakeDamage(1);
+
+            Debug.Log(
+                $"¡Dominio de las Cenizas! {unit.name} recibió 1 de daño."
+            );
+        }
+    }
+
+
+    //   reinicio del registro
+    public static void ResetMovementEffects()
+    {
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null)
+                continue;
+
+            zone.unitsDamagedThisTurn.Clear();
+        }
+    }
+
+    public static void ApplyEndTurnEffects(Unit unit)
+    {
+        if (unit == null)
+            return;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            if (!zone.ContainsUnit(unit))
+                continue;
+
+            // Ondas Resonantes: Agua recupera vida.
+            if (unit.HasElement == Element.Water &&
+                zone.cardData.favoredElement == Element.Water &&
+                zone.cardData.effectForFavoredElement == ZoneEffectType.Heal)
+            {
+                unit.Heal(zone.cardData.value);
+                Debug.Log($"¡Ondas Resonantes! {unit.name} recuperó vida.");
+            }
+
+            // Bastión Ancestral: Tierra obtiene escudo.
+            if (unit.HasElement == Element.Earth &&
+                zone.cardData.favoredElement == Element.Earth &&
+                zone.cardData.effectForFavoredElement == ZoneEffectType.Shield)
+            {
+                unit.AddShield(zone.cardData.value);
+                Debug.Log($"¡Bastión Ancestral! {unit.name} obtuvo escudo.");
+            }
+        }
+    }
+
+    public static int GetNexusDiscount(Unit unit, CardSO card)
+    {
+        if (unit == null || card == null || unit.owner == null)
+            return 0;
+
+        // El Nexus solo reduce cartas de Agua, Fuego o Tierra.
+        if (card.elements != Element.Water &&
+            card.elements != Element.Fire &&
+            card.elements != Element.Earth)
+            return 0;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            if (zone.cardData.elements != Element.All)
+                continue;
+
+            if (zone.cardData.effectForFavoredElement != ZoneEffectType.ManaDiscount)
+                continue;
+
+            // Solo beneficia al jugador que creó la zona.
+            if (zone.zoneOwner != unit.owner)
+                continue;
+
+            if (!zone.ContainsUnit(unit))
+                continue;
+
+            // El descuento ya fue utilizado durante este turno.
+            if (zone.nexusDiscountUsed.Contains(unit.owner))
+                continue;
+
+            return 1;
+        }
+
+        return 0;
+    }
+
+    public static void RegisterNexusCardUse(Unit unit, CardSO card)
+    {
+        if (unit == null || card == null || unit.owner == null)
+            return;
+
+        if (card.elements != Element.Water &&
+            card.elements != Element.Fire &&
+            card.elements != Element.Earth)
+            return;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            if (zone.cardData.elements != Element.All)
+                continue;
+
+            if (zone.cardData.effectForFavoredElement != ZoneEffectType.ManaDiscount)
+                continue;
+
+            if (zone.zoneOwner != unit.owner)
+                continue;
+
+            if (!zone.ContainsUnit(unit))
+                continue;
+
+            if (zone.nexusDiscountUsed.Contains(unit.owner))
+                continue;
+
+            zone.nexusDiscountUsed.Add(unit.owner);
+
+            Debug.Log(
+                $"¡Nexus de Convergencia! {unit.name} utilizó el descuento de maná."
+            );
+
+            return;
+        }
+    }
+
+    public static void ResetNexusDiscount(PlayerResources owner)
+    {
+        if (owner == null)
+            return;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null)
+                continue;
+
+            zone.nexusDiscountUsed.Remove(owner);
+        }
+    }
+
 }

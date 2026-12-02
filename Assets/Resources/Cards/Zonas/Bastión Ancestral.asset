@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: "Basti\xF3n Ancestral"
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: "Basti\xF3n Ancestral"
+  type: 2
+  image: {fileID: 21300000, guid: 9246678710bb077458617db116d5489c, type: 3}
+  cost: 2
+  description: "Una vez por Turno:\nUnidades de elemento de Tierra: reciben +2 de
+    escudo al finalizar su turno dentro de la zona.\n\nUnidades de otros elementos:
+    Reducen sus movimientos en 1 mientras est\xE9n dentro de ella."
+  effectType: 7
+  elements: 1
+  targetElement: 0
+  value: 2
+  distance: 4
+  duration: 2
+  areaShape: 2
+  areaSize: 3
+  effectForFavoredElement: 6
+  favoredElement: 5
+  effectForOtherElements: 3
+  excludedElement: 5
+  prefab: {fileID: 7292251082018233747, guid: 804271e4e70a5c940ac431cc15a15263, type: 3}
+  rarity: Rara
+  particlePrefab: {fileID: 0}
