@@ -29,6 +29,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
     [SerializeField] private GridControler gridManager;
 
+    private Unit teleportTarget;
+
     void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
@@ -75,6 +77,9 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 break;
             case 3:
                 HandlePlayState();
+                break;
+            case 4:
+                HandleTeleportDestinationState();
                 break;
         }
     }
@@ -172,11 +177,28 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
             if (Physics.Raycast(ray, out hit))
             {
-                TileClick cell = hit.collider.GetComponent<TileClick>();
-                Unit target = hit.collider.GetComponent<Unit>();
+                TileClick cell = hit.collider.GetComponentInParent<TileClick>();
+                Unit target = hit.collider.GetComponentInParent<Unit>();
 
                 CardUI c = GetComponent<CardUI>();
                 CardSO card = c.cardData;
+
+                if (card != null && card.effectType == EffectType.Teleport)
+                {
+                    if (target == null)
+                    {
+                        Debug.Log("Primero seleccioná la unidad que querés teletransportar.");
+                        TransitionToState0();
+                        return;
+                    }
+
+                    teleportTarget = target;
+                    currentState = 4;
+
+                    Debug.Log($"Unidad seleccionada: {teleportTarget.name}. Ahora elegí el destino.");
+
+                    return;
+                }
 
                 if (card != null)
                 {
@@ -237,6 +259,78 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         {
             currentState = 2;
             playArrow.SetActive(false);
+        }
+    }
+
+
+    private void HandleTeleportDestinationState()
+    {
+        // Esperar a que el jugador termine de seleccionar una casilla.
+        if (!Input.GetMouseButtonUp(0))
+            return;
+
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+
+        if (!Physics.Raycast(ray, out hit))
+            return;
+
+        TileClick destination = hit.collider.GetComponentInParent<TileClick>();
+
+        if (destination == null)
+        {
+            Debug.Log("Seleccioná una casilla del tablero.");
+            return;
+        }
+
+        CardUI cardUI = GetComponent<CardUI>();
+        CardSO card = cardUI.cardData;
+
+        Unit sourceUnit = Manager.Instance.player.selectedUnit;
+
+        if (card == null || teleportTarget == null || sourceUnit == null)
+            return;
+
+        int finalCost = sourceUnit.GetCardCost(card);
+
+        if (Manager.Instance.player.currentPoints < finalCost)
+        {
+            Debug.Log("No tenés suficientes puntos para jugar esta carta.");
+            return;
+        }
+
+        bool ejecutada = CardExecutor.Instance.PlayExecuter(
+            card,
+            destination,
+            teleportTarget,
+            Manager.Instance.player,
+            Manager.Instance.enemy,
+            sourceUnit
+        );
+
+        if (ejecutada)
+        {
+            Manager.Instance.player.SpendPoints(finalCost);
+
+            sourceUnit.RegisterElementalCard(card);
+            EffectZone.RegisterNexusCardUse(sourceUnit, card);
+
+            HandManager handManager = FindAnyObjectByType<HandManager>();
+
+            handManager.cardsInHand.Remove(gameObject);
+            handManager.UpdateHandVisuals();
+
+            Debug.Log(
+                $"Distorsión Espacial ejecutada. Coste pagado: {finalCost}"
+            );
+
+            teleportTarget = null;
+
+            Destroy(gameObject);
+        }
+        else
+        {
+            Debug.Log("No se pudo teletransportar. Seleccioná otro destino.");
         }
     }
 

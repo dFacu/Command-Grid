@@ -486,36 +486,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeckManager
   allCards:
+  - {fileID: 11400000, guid: bcd021f1c7c93ba4a9bc81778b0d7327, type: 2}
   - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
   - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
   - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
   - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
   - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
-  - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
-  - {fileID: 11400000, guid: 8342a33c47b71d44284cb753b3d7c15c, type: 2}
+  - {fileID: 11400000, guid: bcd021f1c7c93ba4a9bc81778b0d7327, type: 2}
   - {fileID: 11400000, guid: b05961e4739ed8d458f44bca5ab2fbe3, type: 2}
   - {fileID: 11400000, guid: b05961e4739ed8d458f44bca5ab2fbe3, type: 2}
   - {fileID: 11400000, guid: b05961e4739ed8d458f44bca5ab2fbe3, type: 2}
   - {fileID: 11400000, guid: b05961e4739ed8d458f44bca5ab2fbe3, type: 2}
+  - {fileID: 11400000, guid: bcd021f1c7c93ba4a9bc81778b0d7327, type: 2}
   - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
-  - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
-  - {fileID: 11400000, guid: 8342a33c47b71d44284cb753b3d7c15c, type: 2}
-  - {fileID: 11400000, guid: 8342a33c47b71d44284cb753b3d7c15c, type: 2}
-  - {fileID: 11400000, guid: 8342a33c47b71d44284cb753b3d7c15c, type: 2}
-  - {fileID: 11400000, guid: 8342a33c47b71d44284cb753b3d7c15c, type: 2}
-  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
-  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
-  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
-  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
-  - {fileID: 11400000, guid: 931cb1011c78dd14eaf51014a8f08a9e, type: 2}
-  - {fileID: 11400000, guid: 931cb1011c78dd14eaf51014a8f08a9e, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
+  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
+  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
   startingHandSize: 4
   maxHandSize: 6
   currentHandSize: 0

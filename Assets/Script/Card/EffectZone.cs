@@ -43,7 +43,6 @@ public class EffectZone : MonoBehaviour
         turnsRemaining = card.duration;
         initialized = true;
 
-        // PaintZone();
 
         if (effect != null)
         {
@@ -546,5 +545,39 @@ public class EffectZone : MonoBehaviour
             zone.nexusDiscountUsed.Remove(owner);
         }
     }
+
+    public static bool IsUnitInsideNexus(Unit unit)
+    {
+        if (unit == null || unit.owner == null)
+            return false;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>(
+            FindObjectsSortMode.None
+        );
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            // Tiene que ser un Nexus de Convergencia.
+            if (zone.cardData.elements != Element.All)
+                continue;
+
+            if (zone.cardData.effectForFavoredElement != ZoneEffectType.ManaDiscount)
+                continue;
+
+            // El Nexus debe pertenecer al jugador de la unidad.
+            if (zone.zoneOwner != unit.owner)
+                continue;
+
+            // La unidad que utiliza la carta debe estar dentro.
+            if (zone.ContainsUnit(unit))
+                return true;
+        }
+
+        return false;
+    }
+
 
 }

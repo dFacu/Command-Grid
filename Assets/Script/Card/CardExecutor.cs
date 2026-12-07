@@ -48,6 +48,8 @@ public class CardExecutor : MonoBehaviour
                 return AddShield(card, target, owner, sourceUnit);
             case EffectType.Knockback:
                 return ApplyKnockback( card, tile, owner, targetOwner, sourceUnit );
+            case EffectType.Teleport:
+                return TeleportUnit(card, tile, target, owner, sourceUnit);
 
 
 
@@ -593,12 +595,7 @@ public class CardExecutor : MonoBehaviour
     }
 
 
-    private bool ApplyKnockback(
-        CardSO card,
-        TileClick tile,
-        PlayerResources owner,
-        PlayerResources targetOwner,
-        Unit sourceUnit)
+    private bool ApplyKnockback(CardSO card, TileClick tile,  PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
     {
         if (card == null || tile == null ||
             owner == null || targetOwner == null ||
@@ -665,11 +662,7 @@ public class CardExecutor : MonoBehaviour
         return true;
     }
 
-    private IEnumerator KnockbackRoutine(
-    CardSO card,
-    List<Unit> affectedUnits,
-    List<Unit> allUnits,
-    Vector2Int center)
+    private IEnumerator KnockbackRoutine( CardSO card,  List<Unit> affectedUnits, List<Unit> allUnits, Vector2Int center)
     {
         // Primero empujamos a los personajes más cercanos al centro.
         affectedUnits = affectedUnits
@@ -737,13 +730,7 @@ public class CardExecutor : MonoBehaviour
         Debug.Log("La onda expansiva terminó.");
     }
 
-    private IEnumerator TryPushUnit(
-    Unit unit,
-    Vector2Int direction,
-    List<Unit> allUnits,
-    HashSet<Unit> processing,
-    PushResult result,
-    CardSO card)
+    private IEnumerator TryPushUnit( Unit unit, Vector2Int direction, List<Unit> allUnits, HashSet<Unit> processing,PushResult result,CardSO card)
     {
         if (unit == null || processing.Contains(unit))
         {
@@ -836,12 +823,7 @@ public class CardExecutor : MonoBehaviour
         processing.Remove(unit);
     }
 
-    private IEnumerator TryLateralMove(
-    Unit unit,
-    Vector2Int direction,
-    List<Unit> allUnits,
-    PushResult result,
-    CardSO card)
+    private IEnumerator TryLateralMove(Unit unit,Vector2Int direction,List<Unit> allUnits,PushResult result,CardSO card)
     {
         // Direcciones perpendiculares al empuje.
         Vector2Int sideA = new Vector2Int(
@@ -886,6 +868,81 @@ public class CardExecutor : MonoBehaviour
         result.moved = false;
     }
 
+    private bool TeleportUnit(CardSO card, TileClick destination, Unit target,PlayerResources owner, Unit sourceUnit)
+    {
+        if (card == null || destination == null ||
+            target == null || owner == null || sourceUnit == null)
+            return false;
+
+        if (sourceUnit.isPetrified)
+        {
+            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            return false;
+        }
+
+        // Validar elemento.
+        if (sourceUnit.HasElement != Element.All)
+        {
+            Debug.Log("Solo una unidad All puede utilizar Distorsión Espacial.");
+            return false;
+        }
+
+        // No permitir teletransportar a una unidad petrificada.
+        if (target.isPetrified)
+        {
+            Debug.Log("No podés teletransportar una unidad petrificada.");
+            return false;
+        }
+
+        // Comprobar si el destino está ocupado.
+        List<Unit> allUnits = owner.units
+            .Concat(Manager.Instance.enemy.units)
+            .Where(obj => obj != null)
+            .Select(obj => obj.GetComponent<Unit>())
+            .Where(unit => unit != null)
+            .ToList();
+
+        bool occupied = allUnits.Any(unit =>
+            unit != target &&
+            unit.currentCell == destination.cellCoords);
+
+        if (occupied)
+        {
+            Debug.Log("La casilla de destino está ocupada.");
+            return false;
+        }
+
+        // Comprobar si el lanzador está dentro de un Nexus aliado.
+        bool globalRange = EffectZone.IsUnitInsideNexus(sourceUnit);
+
+        float distance = Vector2Int.Distance(
+            sourceUnit.currentCell,
+            destination.cellCoords
+        );
+
+        if (!globalRange && distance > card.distance)
+        {
+            Debug.Log("La casilla está fuera del alcance.");
+            return false;
+        }
+
+        // Teletransportar instantáneamente.
+        target.currentCell = destination.cellCoords;
+
+        target.transform.position = new Vector3(
+            destination.cellCoords.x,
+            0.5f,
+            destination.cellCoords.y
+        );
+
+        PlayCardEffect(card, destination.transform.position);
+
+        Debug.Log(
+            $"{sourceUnit.name} utilizó {card.cardName} y teletransportó a {target.name}."
+        );
+
+        return true;
+    }
     private TileClick FindTile(Vector2Int cell)
     {
         TileClick[] tiles = FindObjectsByType<TileClick>(

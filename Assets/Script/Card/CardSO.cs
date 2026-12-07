@@ -33,7 +33,8 @@ public enum EffectType
     Terrain,
     DamageArea,
     Shield,
-    Knockback
+    Knockback,
+    Teleport
 }
 public enum Element
 {
