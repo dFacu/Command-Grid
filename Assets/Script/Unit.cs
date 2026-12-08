@@ -96,6 +96,7 @@ public class Unit : MonoBehaviour
         transform.position = pos;
         currentCell = cell;
         hasMovedThisTurn = true;
+        BattleLogUI.Log($"{CleanUnitName()} se movió a ({cell.x}, {cell.y}).", GetLogCategory());
 
         if (GridControler.Instance != null)
         {
@@ -133,6 +134,7 @@ public class Unit : MonoBehaviour
         }
 
         health -= remainingDamage;
+        BattleLogUI.Log($"{CleanUnitName()} recibió {dmg} de daño ({Mathf.Max(0, health)}/{maxHealth}).", GetLogCategory());
 
         if (health <= 0)
         {
@@ -149,6 +151,7 @@ public class Unit : MonoBehaviour
         deathHandled = true;
 
         Debug.Log($"{gameObject.name} ha sido derrotado");
+        BattleLogUI.Log($"{CleanUnitName()} fue derrotado.", BattleLogUI.LogCategory.System);
 
         if (GridControler.Instance != null)
         {
@@ -201,6 +204,7 @@ public class Unit : MonoBehaviour
         petrifiedTurns = Mathf.Max(petrifiedTurns, turns);
 
         Debug.Log($"{name} fue convertido en piedra por {petrifiedTurns} turnos.");
+        BattleLogUI.Log($"{CleanUnitName()} quedó petrificado ({petrifiedTurns} t).", BattleLogUI.LogCategory.System);
     }
 
     public void ReducePetrification()
@@ -227,6 +231,7 @@ public class Unit : MonoBehaviour
         health = Mathf.Min(health + amount, maxHealth);
 
         Debug.Log($"{name} ahora tiene {health}/{maxHealth} de vida.");
+        BattleLogUI.Log($"{CleanUnitName()} recuperó {amount} de vida.", GetLogCategory());
     }
 
     public void AddShield(int amount)
@@ -237,6 +242,7 @@ public class Unit : MonoBehaviour
         shield += amount;
 
         Debug.Log($"{name} recibió {amount} de escudo. Escudo actual: {shield}");
+        BattleLogUI.Log($"{CleanUnitName()} ganó +{amount} escudo.", GetLogCategory());
     }
 
     public IEnumerator ForcedMoveTo(
@@ -360,6 +366,18 @@ public class Unit : MonoBehaviour
         finalCost -= EffectZone.GetNexusDiscount(this, card);
 
         return Mathf.Max(0, finalCost);
+    }
+
+    private string CleanUnitName()
+    {
+        return gameObject.name.Replace("(Clone)", string.Empty).Trim();
+    }
+
+    private BattleLogUI.LogCategory GetLogCategory()
+    {
+        return owner != null && owner.ownerType == Owner.AI
+            ? BattleLogUI.LogCategory.Enemy
+            : BattleLogUI.LogCategory.Player;
     }
 
     public void RegisterElementalCard(CardSO card)

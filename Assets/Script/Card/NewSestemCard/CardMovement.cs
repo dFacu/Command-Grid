@@ -369,6 +369,10 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         }
 
         Debug.Log($"Carta ejecutada correctamente. Coste pagado: {finalCost}");
+        string playerName = string.IsNullOrEmpty(Manager.Instance.player.ownerName)
+            ? "Jugador"
+            : Manager.Instance.player.ownerName;
+        BattleLogUI.Log($"{playerName} jugó {card.cardName}.", BattleLogUI.LogCategory.Player);
 
         Destroy(gameObject);
     }

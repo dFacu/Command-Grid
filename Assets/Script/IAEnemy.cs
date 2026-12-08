@@ -312,6 +312,10 @@ public class IAEnemy : MonoBehaviour
                 $"IA ejecutó correctamente: {card.cardName}. " +
                 $"Coste pagado: {finalCost}. Maná restante: {currentMana}"
             );
+            string enemyName = string.IsNullOrEmpty(Manager.Instance.enemy.ownerName)
+                ? "Rival"
+                : Manager.Instance.enemy.ownerName;
+            BattleLogUI.Log($"{enemyName} jugó {card.cardName}.", BattleLogUI.LogCategory.Enemy);
         }
 
         yield return new WaitForSeconds(playDelay);

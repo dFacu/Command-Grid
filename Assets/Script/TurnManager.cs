@@ -132,6 +132,7 @@ public class TurnManager : MonoBehaviour
         if (player != null)
         {
             player.StartTurn(true);
+            BattleLogUI.Log($"— Turno {player.turnNumber}: Tu turno —", BattleLogUI.LogCategory.Player);
 
             // A partir del turno 2, robar 1 carta al comenzar el turno del jugador.
             if (drawCardOnPlayerTurnStart &&
@@ -163,7 +164,10 @@ public class TurnManager : MonoBehaviour
             button.SetActive(false);
 
         if (enemy != null)
+        {
             enemy.StartTurn(false); // recursos del enemigo
+            BattleLogUI.Log($"— Turno {enemy.turnNumber}: Turno del rival —", BattleLogUI.LogCategory.Enemy);
+        }
 
         turnTimer = turnDuration;
 
@@ -192,5 +196,11 @@ public class TurnManager : MonoBehaviour
             textTiempoTurn.text = "Fin";
 
         Debug.Log($"Fin de la partida. Ganador: {Winner}");
+        BattleLogUI.Log(
+            Winner == Owner.Player
+                ? "¡Victoria! Comandante rival derrotado."
+                : "Derrota: tu Comandante ha caído.",
+            BattleLogUI.LogCategory.System
+        );
     }
 }

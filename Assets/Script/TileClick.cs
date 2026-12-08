@@ -51,6 +51,7 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
         hasTrap = false;
         trapDamage = 0;
         Debug.Log($"¡Trampa explotó! {unit.name} recibió daño.");
+        BattleLogUI.Log($"¡Trampa activada sobre {unit.name.Replace("(Clone)", "").Trim()}!", BattleLogUI.LogCategory.System);
     }
 
     public void OnPointerClick(PointerEventData eventData)
