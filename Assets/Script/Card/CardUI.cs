@@ -32,6 +32,10 @@ public class CardUI : MonoBehaviour
 
     public Image imagen;
 
+    [Header("Ajuste estético")]
+    [SerializeField] private Image frameImage;
+    [SerializeField] private AspectRatioFitter artworkAspectFitter;
+
     public int distance;
 
     public void LoadCard(CardSO card)
@@ -42,7 +46,25 @@ public class CardUI : MonoBehaviour
         cardData = card;
 
         if (imagen != null)
+        {
             imagen.sprite = card.image;
+            imagen.preserveAspect = true;
+
+            if (artworkAspectFitter == null)
+                artworkAspectFitter = imagen.GetComponent<AspectRatioFitter>();
+
+            if (artworkAspectFitter != null && card.image != null && card.image.rect.height > 0f)
+            {
+                float ratio = card.image.rect.width / card.image.rect.height;
+                artworkAspectFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                artworkAspectFitter.aspectRatio = ratio;
+
+                // En ilustraciones verticales (2:3), alinear un poco más arriba para no cortar cabezas.
+                imagen.rectTransform.pivot = ratio < 0.85f
+                    ? new Vector2(0.5f, 0.72f)
+                    : new Vector2(0.5f, 0.5f);
+            }
+        }
 
         Prefab = card.prefab;
 
@@ -80,5 +102,42 @@ public class CardUI : MonoBehaviour
         elements = card.elements;
         effectType = card.effectType;
         distance = card.distance;
+
+        ApplyElementTheme(card.elements);
+    }
+
+    private void ApplyElementTheme(Element element)
+    {
+        if (frameImage == null)
+        {
+            Transform marcos = transform.Find("Marcos");
+            if (marcos != null)
+                frameImage = marcos.GetComponent<Image>();
+        }
+
+        if (frameImage == null)
+            return;
+
+        switch (element)
+        {
+            case Element.Fire:
+                frameImage.color = new Color(1f, 0.56f, 0.36f, 1f);
+                break;
+            case Element.Water:
+                frameImage.color = new Color(0.45f, 0.78f, 1f, 1f);
+                break;
+            case Element.Earth:
+                frameImage.color = new Color(0.84f, 0.70f, 0.44f, 1f);
+                break;
+            case Element.Air:
+                frameImage.color = new Color(0.64f, 0.92f, 0.86f, 1f);
+                break;
+            case Element.All:
+                frameImage.color = new Color(0.94f, 0.79f, 0.48f, 1f);
+                break;
+            default:
+                frameImage.color = new Color(0.82f, 0.76f, 0.68f, 1f);
+                break;
+        }
     }
 }

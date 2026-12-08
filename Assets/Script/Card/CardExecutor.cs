@@ -305,7 +305,7 @@ public class CardExecutor : MonoBehaviour
         {
             MaterialPropertyBlock block = new MaterialPropertyBlock();
             cellRenderer.GetPropertyBlock(block);
-            Color trapColor = new Color(0.2f, 0.8f, 1f);
+            Color trapColor = new Color(0.2f, 0.8f, 1f, 0.35f);
             block.SetColor("_Color", trapColor);
             block.SetColor("_BaseColor", trapColor);
             cellRenderer.SetPropertyBlock(block);

@@ -11,7 +11,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     private Quaternion originalRotation;
     private Vector3 originalPosition;
 
-    [SerializeField] private float selectScale = 1.1f;
+    [SerializeField] private float selectScale = 1.52f;
+    [SerializeField] private float hoverLiftY = 78f;
     [SerializeField] private Vector2 cardPlay;
     [SerializeField] private Vector3 playPosition;
     [SerializeField] private GameObject glowEffect;
@@ -122,6 +123,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             originalPosition = rectTransform.localPosition;
             originalRotation = rectTransform.localRotation;
             originalScale = rectTransform.localScale;
+            transform.SetAsLastSibling();
 
             currentState = 1;
         }
@@ -176,8 +178,11 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         {
             if (glowEffect != null)
                 glowEffect.SetActive(true);
-            rectTransform.localScale = originalScale * selectScale;
         }
+
+        rectTransform.localScale = originalScale * selectScale;
+        rectTransform.localRotation = Quaternion.identity;
+        rectTransform.localPosition = originalPosition + new Vector3(0f, hoverLiftY, 0f);
     }
 
     private void HandleDragState()
