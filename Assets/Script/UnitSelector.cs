@@ -7,9 +7,18 @@ public class UnitSelector : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn) return;
+        if (TurnManager.Instance != null)
+        {
+            if (TurnManager.Instance.IsGameOver ||
+                TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn)
+            {
+                return;
+            }
+        }
 
-        PlayerResources.Instance.SelectUnit(unit);
-       // Debug.Log($"Unidad selecionada: {unit.name}");
+        if (Manager.Instance != null && Manager.Instance.player != null)
+        {
+            Manager.Instance.player.SelectUnit(unit);
+        }
     }
 }

@@ -5,19 +5,12 @@ public class AIDeckManager : MonoBehaviour
 {
     public List<CardSO> allCards = new List<CardSO>();
 
-
     public List<CardSO> deck = new List<CardSO>();
     public List<CardSO> discard = new List<CardSO>();
 
     public int startingHandSize = 6;
-
     public int maxHandSize = 12;
-
     public int currentHandSize;
-
-    private IAEnemy handManager;
-
-    private bool startBattleRun = true;
 
     private void Start()
     {
@@ -32,7 +25,7 @@ public class AIDeckManager : MonoBehaviour
         // Copiamos las cartas configuradas en el Inspector.
         deck.AddRange(allCards);
 
-        // Eliminamos referencias vacías, por seguridad.
+        // Eliminamos referencias vacÃ­as, por seguridad.
         deck.RemoveAll(card => card == null);
 
         // Mezclamos el mazo.
@@ -40,7 +33,6 @@ public class AIDeckManager : MonoBehaviour
 
         Debug.Log($"Mazo de IA inicializado. Cartas disponibles: {deck.Count}");
     }
-
 
     public void ShuffleDeck()
     {
@@ -55,9 +47,9 @@ public class AIDeckManager : MonoBehaviour
 
     public CardSO DrawCard()
     {
-        if(deck.Count == 0)
+        if (deck.Count == 0)
         {
-            if(discard.Count == 0) return null;
+            if (discard.Count == 0) return null;
             deck.AddRange(discard);
             discard.Clear();
             ShuffleDeck();
@@ -68,5 +60,8 @@ public class AIDeckManager : MonoBehaviour
         return top;
     }
 
-    public void Discard(CardSO card) { if (card != null) discard.Add(card); }
+    public void Discard(CardSO card)
+    {
+        if (card != null) discard.Add(card);
+    }
 }

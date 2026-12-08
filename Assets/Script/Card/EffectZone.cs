@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class EffectZone : MonoBehaviour
 {
-    [Header("Configuración")]
+    [Header("ConfiguraciÃ³n")]
     public CardSO cardData;
     public int turnsRemaining;
 
@@ -12,12 +12,12 @@ public class EffectZone : MonoBehaviour
     private bool initialized;
 
 
-    [Header("Visualización de la zona")]
+    [Header("VisualizaciÃ³n de la zona")]
     public Color zoneColor = new Color(0.2f, 0.6f, 1f, 0.4f);
 
     private Renderer[] affectedRenderers;
     private MaterialPropertyBlock propertyBlock;
-    private HashSet<int> unitsDamagedThisTurn = new HashSet<int>();
+    private HashSet<Unit> unitsDamagedThisTurn = new HashSet<Unit>();
 
     private PlayerResources zoneOwner;
 
@@ -54,7 +54,7 @@ public class EffectZone : MonoBehaviour
 
         Debug.Log($"Zona {card.cardName} creada.");
     }
-    // Comprueba si una unidad está dentro de la zona.
+    // Comprueba si una unidad estÃ¡ dentro de la zona.
     public bool ContainsUnit(Unit unit)
     {
         if (!initialized || unit == null || centerTile == null)
@@ -84,7 +84,7 @@ public class EffectZone : MonoBehaviour
         return cardData.value;
     }
 
-    // Multiplicador de movimiento para los demás elementos.
+    // Multiplicador de movimiento para los demÃ¡s elementos.
     public float GetMovementMultiplier(Unit unit)
     {
         if (unit == null || cardData == null)
@@ -94,11 +94,11 @@ public class EffectZone : MonoBehaviour
         if (!ContainsUnit(unit))
             return 1f;
 
-        // Las unidades de Agua no reciben penalización.
+        // Las unidades de Agua no reciben penalizaciÃ³n.
         if (unit.HasElement == Element.Water)
             return 1f;
 
-        // Los demás elementos tienen la mitad de movimiento.
+        // Los demÃ¡s elementos tienen la mitad de movimiento.
         return 0.5f;
     }
 
@@ -113,7 +113,7 @@ public class EffectZone : MonoBehaviour
         {
             RestoreZoneColors();
 
-            Debug.Log($"La zona {cardData.cardName} desapareció.");
+            Debug.Log($"La zona {cardData.cardName} desapareciÃ³.");
 
             Destroy(gameObject);
         }
@@ -125,7 +125,7 @@ public class EffectZone : MonoBehaviour
             return 1f;
 
         EffectZone[] zones =
-            FindObjectsByType<EffectZone>(FindObjectsSortMode.None);
+            FindObjectsByType<EffectZone>();
 
         float multiplier = 1f;
 
@@ -134,7 +134,7 @@ public class EffectZone : MonoBehaviour
             if (zone == null)
                 continue;
 
-            // Si una zona reduce el movimiento, aplicamos la penalización.
+            // Si una zona reduce el movimiento, aplicamos la penalizaciÃ³n.
             multiplier = Mathf.Min(
                 multiplier,
                 zone.GetMovementMultiplier(unit)
@@ -157,7 +157,7 @@ public class EffectZone : MonoBehaviour
         );
     }
 
-    // Comprueba si una casilla está dentro del área de la zona.
+    // Comprueba si una casilla estÃ¡ dentro del Ã¡rea de la zona.
     public bool ContainsCell(Vector2Int cell)
     {
         if (!initialized || centerTile == null || cardData == null)
@@ -172,7 +172,7 @@ public class EffectZone : MonoBehaviour
     }
 
 
-    // Comprueba si una unidad recibe penalización de movimiento
+    // Comprueba si una unidad recibe penalizaciÃ³n de movimiento
     // al intentar llegar a una casilla.
     public static bool IsInsideMovementPenalty(Unit unit, Vector2Int destination)
     {
@@ -180,7 +180,7 @@ public class EffectZone : MonoBehaviour
             return false;
 
         EffectZone[] zones =
-            FindObjectsByType<EffectZone>(FindObjectsSortMode.None);
+            FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -191,7 +191,7 @@ public class EffectZone : MonoBehaviour
             if (unit.HasElement == zone.cardData.favoredElement)
                 continue;
 
-            // La zona debe tener configurada la reducción de movimiento.
+            // La zona debe tener configurada la reducciÃ³n de movimiento.
             if (zone.cardData.effectForOtherElements !=
                 ZoneEffectType.ReduceMovement)
                 continue;
@@ -211,7 +211,7 @@ public class EffectZone : MonoBehaviour
         int totalBonus = 0;
 
         EffectZone[] zones =
-            FindObjectsByType<EffectZone>(FindObjectsSortMode.None);
+            FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -230,7 +230,7 @@ public class EffectZone : MonoBehaviour
             return;
 
         TileClick[] cells =
-            FindObjectsByType<TileClick>(FindObjectsSortMode.None);
+            FindObjectsByType<TileClick>();
 
         propertyBlock = new MaterialPropertyBlock();
 
@@ -282,7 +282,7 @@ public class EffectZone : MonoBehaviour
             return false;
 
         EffectZone[] zones =
-            FindObjectsByType<EffectZone>(FindObjectsSortMode.None);
+            FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -301,7 +301,7 @@ public class EffectZone : MonoBehaviour
     }
 
 
-    // cálculo de movimiento
+    // cÃ¡lculo de movimiento
     public static int GetMovementRange(Unit unit, Vector2Int destination)
     {
         if (unit == null)
@@ -309,9 +309,7 @@ public class EffectZone : MonoBehaviour
 
         int availableMovement = unit.movementRange;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -335,7 +333,7 @@ public class EffectZone : MonoBehaviour
                 zoneMovement = Mathf.FloorToInt(unit.movementRange * 0.5f);
             }
 
-            // Bastión Ancestral: reduce el movimiento en 1.
+            // BastiÃ³n Ancestral: reduce el movimiento en 1.
             else if (zone.cardData.elements == Element.Earth)
             {
                 zoneMovement = Mathf.Max(0, unit.movementRange - 1);
@@ -348,15 +346,13 @@ public class EffectZone : MonoBehaviour
     }
 
 
-    // daño del Dominio de las Cenizas
+    // daÃ±o del Dominio de las Cenizas
     public static void CheckFireMovement(Unit unit, Vector2Int destination)
     {
         if (unit == null || unit.HasElement == Element.Fire)
             return;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -372,17 +368,15 @@ public class EffectZone : MonoBehaviour
             if (!zone.ContainsCell(destination))
                 continue;
 
-            int unitID = unit.GetInstanceID();
-
-            if (zone.unitsDamagedThisTurn.Contains(unitID))
+            if (zone.unitsDamagedThisTurn.Contains(unit))
                 continue;
 
-            zone.unitsDamagedThisTurn.Add(unitID);
+            zone.unitsDamagedThisTurn.Add(unit);
 
             unit.TakeDamage(1);
 
             Debug.Log(
-                $"¡Dominio de las Cenizas! {unit.name} recibió 1 de daño."
+                $"Â¡Dominio de las Cenizas! {unit.name} recibiÃ³ 1 de daÃ±o."
             );
         }
     }
@@ -391,9 +385,7 @@ public class EffectZone : MonoBehaviour
     //   reinicio del registro
     public static void ResetMovementEffects()
     {
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -409,9 +401,7 @@ public class EffectZone : MonoBehaviour
         if (unit == null)
             return;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -427,16 +417,16 @@ public class EffectZone : MonoBehaviour
                 zone.cardData.effectForFavoredElement == ZoneEffectType.Heal)
             {
                 unit.Heal(zone.cardData.value);
-                Debug.Log($"¡Ondas Resonantes! {unit.name} recuperó vida.");
+                Debug.Log($"Â¡Ondas Resonantes! {unit.name} recuperÃ³ vida.");
             }
 
-            // Bastión Ancestral: Tierra obtiene escudo.
+            // BastiÃ³n Ancestral: Tierra obtiene escudo.
             if (unit.HasElement == Element.Earth &&
                 zone.cardData.favoredElement == Element.Earth &&
                 zone.cardData.effectForFavoredElement == ZoneEffectType.Shield)
             {
                 unit.AddShield(zone.cardData.value);
-                Debug.Log($"¡Bastión Ancestral! {unit.name} obtuvo escudo.");
+                Debug.Log($"Â¡BastiÃ³n Ancestral! {unit.name} obtuvo escudo.");
             }
         }
     }
@@ -452,9 +442,7 @@ public class EffectZone : MonoBehaviour
             card.elements != Element.Earth)
             return 0;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -467,7 +455,7 @@ public class EffectZone : MonoBehaviour
             if (zone.cardData.effectForFavoredElement != ZoneEffectType.ManaDiscount)
                 continue;
 
-            // Solo beneficia al jugador que creó la zona.
+            // Solo beneficia al jugador que creÃ³ la zona.
             if (zone.zoneOwner != unit.owner)
                 continue;
 
@@ -494,9 +482,7 @@ public class EffectZone : MonoBehaviour
             card.elements != Element.Earth)
             return;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -521,7 +507,7 @@ public class EffectZone : MonoBehaviour
             zone.nexusDiscountUsed.Add(unit.owner);
 
             Debug.Log(
-                $"¡Nexus de Convergencia! {unit.name} utilizó el descuento de maná."
+                $"Â¡Nexus de Convergencia! {unit.name} utilizÃ³ el descuento de manÃ¡."
             );
 
             return;
@@ -533,9 +519,7 @@ public class EffectZone : MonoBehaviour
         if (owner == null)
             return;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {
@@ -551,9 +535,7 @@ public class EffectZone : MonoBehaviour
         if (unit == null || unit.owner == null)
             return false;
 
-        EffectZone[] zones = FindObjectsByType<EffectZone>(
-            FindObjectsSortMode.None
-        );
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
 
         foreach (EffectZone zone in zones)
         {

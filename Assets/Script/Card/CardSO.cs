@@ -71,7 +71,7 @@ public class CardSO : ScriptableObject
     public Element elements;
     public Element targetElement;
 
-    public int value;       // daño, curación, buff
+    public int value;       // daÃ±o, curaciÃ³n, buff
     public int distance;    // alcance
     public int duration;    // turnos que dura el efecto
 
@@ -93,7 +93,7 @@ public class CardSO : ScriptableObject
 
 
 
-    public string rarity;     // común, rara, épica
+    public string rarity;     // comÃºn, rara, Ã©pica
 
     [Header("Efecto visual")]
     public GameObject particlePrefab;

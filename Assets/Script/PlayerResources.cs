@@ -1,7 +1,5 @@
-﻿using NUnit.Framework;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
-
 
 public class PlayerResources : MonoBehaviour
 {
@@ -13,21 +11,17 @@ public class PlayerResources : MonoBehaviour
     public int maxPoints = 8;
     public int turnNumber = 1;
 
-    
-
     public Unit selectedUnit;
 
-    public List<GameObject> units = new List<GameObject>();    
+    public List<GameObject> units = new List<GameObject>();
 
     private void Awake()
     {
-        Instance = this;
-    }
-
-    public PlayerResources(string name)
-    {
-        ownerName = name;
-        currentPoints = 0;
+        // Evitar que el PlayerResources de la IA pise el singleton del jugador.
+        if (ownerType == Owner.Player || Instance == null)
+        {
+            Instance = this;
+        }
     }
 
     public void SelectUnit(Unit unit)
@@ -35,8 +29,11 @@ public class PlayerResources : MonoBehaviour
         if (unit == null)
             return;
 
+        if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
+            return;
+
         // Evitar seleccionar unidades del enemigo.
-        if (unit.owner != TurnManager.Instance.player)
+        if (unit.owner != this)
         {
             Debug.Log("No podés seleccionar unidades enemigas.");
             return;
@@ -69,30 +66,73 @@ public class PlayerResources : MonoBehaviour
         }
         else
         {
-            Debug.Log("Movimiento inválido o celda ocupada por aliado");
+            Debug.Log("Esta unidad ya se movió en este turno.");
         }
     }
 
     public void ResetTurn()
     {
         units.RemoveAll(unit => unit == null);
+
         foreach (GameObject unit in units)
         {
+            Unit und = unit.GetComponent<Unit>();
+            if (und == null) continue;
 
-            var und = unit.GetComponent<Unit>();
-            und.marker.SetActive(false);
+            if (und.marker != null)
+                und.marker.SetActive(false);
+
             und.hasMovedThisTurn = false;
-            selectedUnit = null;
-           
+        }
+
+        selectedUnit = null;
+    }
+
+    public void RegisterUnit(GameObject unit)
+    {
+        if (unit != null && !units.Contains(unit))
+        {
+            units.Add(unit);
         }
     }
 
-    public void RegisterUnit(GameObject unit) { units.Add(unit); }
+    public void UnregisterUnit(GameObject unit)
+    {
+        if (unit == null)
+            return;
+
+        if (selectedUnit != null && selectedUnit.gameObject == unit)
+        {
+            selectedUnit = null;
+        }
+
+        units.Remove(unit);
+    }
+
+    public Unit GetCommanderUnit()
+    {
+        units.RemoveAll(unit => unit == null);
+
+        foreach (GameObject unitObj in units)
+        {
+            if (unitObj == null) continue;
+
+            Commander commander = unitObj.GetComponent<Commander>();
+            if (commander != null)
+                return commander;
+        }
+
+        return units.Count > 0 && units[0] != null
+            ? units[0].GetComponent<Unit>()
+            : null;
+    }
 
     public void StartTurn(bool isFirstPlayer)
     {
+        units.RemoveAll(unit => unit == null);
+
         EffectZone.ResetMovementEffects();
-        EffectZone.ResetNexusDiscount(this);    
+        EffectZone.ResetNexusDiscount(this);
 
         if (turnNumber == 1)
         {
@@ -112,7 +152,12 @@ public class PlayerResources : MonoBehaviour
 
             Unit unit = unitObject.GetComponent<Unit>();
 
-            if (unit == null || unit.isPetrified) continue;
+            if (unit == null) continue;
+
+            // Reiniciar pasivas por turno de esta unidad.
+            unit.ResetTurnPassives();
+
+            if (unit.isPetrified) continue;
 
             if (unit.hasKalyarPassive &&
                 EffectZone.IsUnitInsideWaterZone(unit))
@@ -120,12 +165,6 @@ public class PlayerResources : MonoBehaviour
                 unit.Heal(1);
 
                 Debug.Log($"{unit.name}: Corriente Vital activada.");
-            }
-
-            // Reiniciar la pasiva del Heraldo al comenzar su turno.
-            if (unit.hasHeraldoPassive)
-            {
-                unit.heraldoPassiveUsed = false;
             }
         }
 
@@ -149,6 +188,8 @@ public class PlayerResources : MonoBehaviour
 
     public void EndTurn()
     {
+        units.RemoveAll(unit => unit == null);
+
         ActivateZoneEndTurnEffects();
         ActivateSagePassive();
 
@@ -227,5 +268,3 @@ public class PlayerResources : MonoBehaviour
         }
     }
 }
-
-

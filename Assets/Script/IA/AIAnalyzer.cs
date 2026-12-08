@@ -51,24 +51,21 @@ public class AIAnalyzer
                     continue;
 
                 // Comprobar alcance.
-                float distance = Vector3.Distance(
-                    ally.transform.position,
-                    enemy.transform.position
-                );
+                float distance = Vector2.Distance(ally.currentCell, enemy.currentCell);
 
                 if (distance > card.distance)
                     continue;
 
-                // Calcular daÒo incluyendo bonus de zonas.
+                // Calcular da√±o incluyendo bonus de zonas.
                 int damage = card.value +
                     EffectZone.GetTotalAttackBonus(ally);
 
-                // Evaluar esta combinaciÛn.
+                // Evaluar esta combinaci√≥n.
                 int score = 30;
 
                 score += damage * 3;
 
-                // Premiar especialmente una eliminaciÛn.
+                // Premiar especialmente una eliminaci√≥n.
                 if (enemy.health <= damage)
                 {
                     score += 100;
@@ -77,7 +74,7 @@ public class AIAnalyzer
                 // Priorizar enemigos con poca vida.
                 score += Mathf.Max(0, 20 - enemy.health);
 
-                // Preferir objetivos m·s cercanos.
+                // Preferir objetivos m√°s cercanos.
                 score -= Mathf.RoundToInt(distance * 2);
 
                 if (bestOption == null || score > bestOption.score)
@@ -138,15 +135,12 @@ public class AIAnalyzer
                     continue;
 
                 // Comprobar alcance.
-                float distance = Vector3.Distance(
-                    source.transform.position,
-                    target.transform.position
-                );
+                float distance = Vector2.Distance(source.currentCell, target.currentCell);
 
                 if (distance > card.distance)
                     continue;
 
-                // Calcular curaciÛn real, sin superar la vida m·xima.
+                // Calcular curaci√≥n real, sin superar la vida m√°xima.
                 int actualHeal = Mathf.Min(
                     card.value,
                     missingHealth
@@ -155,7 +149,7 @@ public class AIAnalyzer
                 float missingRatio =
                     (float)missingHealth / target.maxHealth;
 
-                // EvaluaciÛn estratÈgica.
+                // Evaluaci√≥n estrat√©gica.
                 int score = 0;
 
                 score += actualHeal * 4;
@@ -220,20 +214,17 @@ public class AIAnalyzer
 
                 // Comprobar alcance entre quien aplica el escudo
                 // y quien lo recibe.
-                float distance = Vector3.Distance(
-                    source.transform.position,
-                    target.transform.position
-                );
+                float distance = Vector2.Distance(source.currentCell, target.currentCell);
 
                 if (distance > card.distance)
                     continue;
 
-                // Calcular quÈ tan vulnerable est· la unidad.
+                // Calcular qu√© tan vulnerable est√° la unidad.
                 float missingHealthRatio =
                     (float)(target.maxHealth - target.health)
                     / target.maxHealth;
 
-                // Cuanto m·s escudo tenga, menor ser· la prioridad.
+                // Cuanto m√°s escudo tenga, menor ser√° la prioridad.
                 float existingShieldRatio =
                     (float)target.shield / target.maxHealth;
 
@@ -249,10 +240,7 @@ public class AIAnalyzer
                     if (enemy == null)
                         continue;
 
-                    float enemyDistance = Vector3.Distance(
-                        target.transform.position,
-                        enemy.transform.position
-                    );
+                    float enemyDistance = Vector2.Distance(target.currentCell, enemy.currentCell);
 
                     if (enemyDistance < nearestEnemyDistance)
                         nearestEnemyDistance = enemyDistance;
@@ -263,7 +251,7 @@ public class AIAnalyzer
                 // Prioridad por vida faltante.
                 score += Mathf.RoundToInt(missingHealthRatio * 50);
 
-                // Prioridad por cercanÌa al enemigo.
+                // Prioridad por cercan√≠a al enemigo.
                 if (nearestEnemyDistance <= 1.5f)
                     score += 35;
                 else if (nearestEnemyDistance <= 3f)
@@ -274,11 +262,11 @@ public class AIAnalyzer
                 // El escudo existente reduce la prioridad.
                 score -= Mathf.RoundToInt(existingShieldRatio * 40);
 
-                // Penalizar ligeramente la distancia de aplicaciÛn.
+                // Penalizar ligeramente la distancia de aplicaci√≥n.
                 score -= Mathf.RoundToInt(distance * 2);
 
                 // No desperdiciar la carta sobre una unidad
-                // que ya est· muy protegida.
+                // que ya est√° muy protegida.
                 if (target.shield >= card.value * 2)
                     score -= 40;
 
@@ -336,30 +324,27 @@ public class AIAnalyzer
                 source.HasElement != card.elements)
                 continue;
 
-            // Analizar todas las casillas del tablero como centro del ·rea.
+            // Analizar todas las casillas del tablero como centro del √°rea.
             for (int x = 0; x < width; x++)
             {
                 for (int y = 0; y < height; y++)
                 {
                     Vector2Int center = new Vector2Int(x, y);
 
-                    TileClick tile = BoardManager.Instance.GetTile(center);
+                    TileClick tile = GridControler.Instance.GetTile(center);
 
                     if (tile == null)
                         continue;
 
-                    // Comprobar distancia entre la unidad y el centro del ·rea.
-                    float distance = Vector3.Distance(
-                        source.transform.position,
-                        tile.transform.position
-                    );
+                    // Comprobar distancia entre la unidad y el centro del √°rea.
+                    float distance = Vector2.Distance(source.currentCell, tile.cellCoords);
 
                     if (distance > card.distance)
                         continue;
 
                     // Obtener las casillas afectadas usando tu sistema actual.
                     List<TileClick> affectedTiles =
-                        BoardManager.Instance.GetAreaTiles(
+                        GridControler.Instance.GetAreaTiles(
                             center,
                             card.areaShape,
                             card.areaSize
@@ -380,7 +365,7 @@ public class AIAnalyzer
                         if (enemy == null)
                             continue;
 
-                        // Comprobar si el enemigo est· dentro del ·rea.
+                        // Comprobar si el enemigo est√° dentro del √°rea.
                         bool insideArea = false;
 
                         foreach (TileClick affectedTile in affectedTiles)
@@ -402,7 +387,7 @@ public class AIAnalyzer
                             enemiesKilled++;
                     }
 
-                    // No utilizar la carta si no alcanza a ning˙n enemigo.
+                    // No utilizar la carta si no alcanza a ning√∫n enemigo.
                     if (enemiesHit == 0)
                         continue;
 
@@ -414,7 +399,7 @@ public class AIAnalyzer
                     // Premiar especialmente las eliminaciones.
                     score += enemiesKilled * 100;
 
-                    // Priorizar ligeramente los centros m·s cercanos.
+                    // Priorizar ligeramente los centros m√°s cercanos.
                     score -= Mathf.RoundToInt(distance * 2);
 
                     if (bestOption == null || score > bestOption.score)
@@ -470,9 +455,9 @@ public class AIAnalyzer
         {
             for (int y = 0; y < grid.height; y++)
             {
-                TileClick tile = grid.gridCells[x, y].GetComponent<TileClick>();
+                TileClick tile = grid.GetTile(new Vector2Int(x, y));
 
-                if (tile == null || tile.occupied || tile.hasTrap)
+                if (tile == null || !tile.IsFree() || tile.hasTrap)
                     continue;
 
                 Vector2Int candidateCell = tile.cellCoords;
@@ -480,7 +465,7 @@ public class AIAnalyzer
                 int nearestEnemyDistance = int.MaxValue;
                 int nearestAllyDistance = int.MaxValue;
 
-                // Buscar el enemigo m·s cercano a esta posiciÛn.
+                // Buscar el enemigo m√°s cercano a esta posici√≥n.
                 foreach (GameObject enemyObject in playerOwner.units)
                 {
                     if (enemyObject == null) continue;
@@ -497,7 +482,7 @@ public class AIAnalyzer
                         Mathf.Min(nearestEnemyDistance, distance);
                 }
 
-                // Buscar el aliado m·s cercano.
+                // Buscar el aliado m√°s cercano.
                 foreach (GameObject allyObject in aiOwner.units)
                 {
                     if (allyObject == null) continue;
@@ -525,7 +510,7 @@ public class AIAnalyzer
                     );
                 }
 
-                // 2. Mantener cierta cercanÌa con los aliados,
+                // 2. Mantener cierta cercan√≠a con los aliados,
                 // evitando colocar unidades demasiado aisladas.
                 if (nearestAllyDistance != int.MaxValue)
                 {
@@ -536,7 +521,7 @@ public class AIAnalyzer
                 }
 
                 // 3. Si la unidad tiene mucha vida, puede ocupar
-                // posiciones m·s avanzadas.
+                // posiciones m√°s avanzadas.
                 if (nearestEnemyDistance <= 2 &&
                     prefabUnit.maxHealth >= 15)
                 {
@@ -594,10 +579,7 @@ public class AIAnalyzer
                 if (ally == null)
                     continue;
 
-                float distance = Vector3.Distance(
-                    enemy.transform.position,
-                    ally.transform.position
-                );
+                float distance = Vector2.Distance(enemy.currentCell, ally.currentCell);
 
                 nearestAllyDistance = Mathf.Min(
                     nearestAllyDistance,
@@ -607,7 +589,7 @@ public class AIAnalyzer
 
             int score = 0;
 
-            // Priorizar enemigos que est·n cerca de nuestros aliados.
+            // Priorizar enemigos que est√°n cerca de nuestros aliados.
             if (nearestAllyDistance <= 1.5f)
                 score += 35;
             else if (nearestAllyDistance <= 3f)
@@ -616,11 +598,11 @@ public class AIAnalyzer
                 score += 15;
 
             // Una unidad con mucha vida puede seguir siendo
-            // una amenaza durante m·s tiempo.
+            // una amenaza durante m√°s tiempo.
             float healthRatio = (float)enemy.health / enemy.maxHealth;
             score += Mathf.RoundToInt(healthRatio * 20);
 
-            // Un enemigo con escudo puede ser m·s difÌcil de eliminar,
+            // Un enemigo con escudo puede ser m√°s dif√≠cil de eliminar,
             // por lo que inmovilizarlo puede ser conveniente.
             if (enemy.shield > 0)
                 score += 5;
@@ -683,15 +665,12 @@ public class AIAnalyzer
             {
                 for (int y = 0; y < grid.height; y++)
                 {
-                    TileClick tile = grid.gridCells[x, y].GetComponent<TileClick>();
+                    TileClick tile = grid.GetTile(new Vector2Int(x, y));
 
                     if (tile == null)
                         continue;
 
-                    float distance = Vector3.Distance(
-                        source.transform.position,
-                        tile.transform.position
-                    );
+                    float distance = Vector2.Distance(source.currentCell, tile.cellCoords);
 
                     if (distance > card.distance)
                         continue;
@@ -728,7 +707,7 @@ public class AIAnalyzer
                             alliesBenefited++;
                         }
 
-                        // La zona perjudica el movimiento de los dem·s elementos.
+                        // La zona perjudica el movimiento de los dem√°s elementos.
                         if (card.effectForOtherElements == ZoneEffectType.ReduceMovement &&
                             ally.HasElement != card.favoredElement)
                         {
@@ -787,7 +766,7 @@ public class AIAnalyzer
             }
         }
 
-        // Si no existe ning˙n beneficio estratÈgico, no usamos la carta.
+        // Si no existe ning√∫n beneficio estrat√©gico, no usamos la carta.
         if (bestOption == null || bestOption.score <= 0)
             return null;
 

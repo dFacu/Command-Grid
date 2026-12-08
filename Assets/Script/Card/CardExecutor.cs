@@ -1,19 +1,13 @@
-using NUnit.Framework;
-using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
-using System.Collections.Generic;
-using static UnityEngine.GraphicsBuffer;
-using UnityEngine.UIElements;
-using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 public class PushResult
 {
     public bool moved;
 }
+
 public class CardExecutor : MonoBehaviour
 {
     public static CardExecutor Instance;
@@ -47,26 +41,20 @@ public class CardExecutor : MonoBehaviour
             case EffectType.Shield:
                 return AddShield(card, target, owner, sourceUnit);
             case EffectType.Knockback:
-                return ApplyKnockback( card, tile, owner, targetOwner, sourceUnit );
+                return ApplyKnockback(card, tile, owner, targetOwner, sourceUnit);
             case EffectType.Teleport:
                 return TeleportUnit(card, tile, target, owner, sourceUnit);
-
-
-
         }
 
         return false;
     }
 
-
     private bool SpawnUnit(CardSO card, TileClick tile, PlayerResources owner)
     {
-        if (tile == null)
+        if (tile == null || card.prefab == null || owner == null)
             return false;
 
-        if (card.prefab == null)
-            return false;
-        if (owner == null)
+        if (GridControler.Instance == null)
             return false;
 
         bool creada = GridControler.Instance.AddObjectToGrid(card.prefab, tile.cellCoords, owner);
@@ -82,28 +70,29 @@ public class CardExecutor : MonoBehaviour
         Debug.Log($"Unidad invocada en {tile.cellCoords}");
 
         return true;
-
     }
 
     private bool PetrifyEnemies(CardSO card, PlayerResources owner, PlayerResources targets)
     {
-        if (card == null || owner == null)
+        if (card == null || owner == null || targets == null)
             return false;
 
         List<Unit> units = new List<Unit>();
-        foreach (GameObject unit in targets.units)
+        foreach (GameObject unitObj in targets.units)
         {
-            units.Add(unit.GetComponent<Unit>());
+            if (unitObj == null) continue;
+            Unit u = unitObj.GetComponent<Unit>();
+            if (u != null) units.Add(u);
         }
 
         bool affectedAny = false;
 
         foreach (Unit unit in units)
         {
-            if (unit == null)
+            if (unit == null || unit.owner == null)
                 continue;
 
-            // Afectar ˙nicamente a las unidades rivales.
+            // Afectar √∫nicamente a las unidades rivales.
             if (unit.owner.ownerType == owner.ownerType)
                 continue;
 
@@ -111,11 +100,11 @@ public class CardExecutor : MonoBehaviour
             affectedAny = true;
         }
 
-        Vector3 newVector3 = new Vector3(4,4,4);
-        PlayCardEffect(card, newVector3);
-
         if (affectedAny)
         {
+            Vector3 effectPos = new Vector3(4, 1, 2);
+            PlayCardEffect(card, effectPos);
+
             Debug.Log(
                 $"{card.name}: los enemigos fueron petrificados " +
                 $"por {card.value} turnos."
@@ -132,7 +121,7 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit == null)
         {
-            Debug.Log("DebÈs seleccionar una unidad para usar esta carta.");
+            Debug.Log("Deb√©s seleccionar una unidad para usar esta carta.");
             return false;
         }
 
@@ -159,20 +148,20 @@ public class CardExecutor : MonoBehaviour
 
         if (target.owner.ownerType == owner.ownerType)
         {
-            Debug.Log("No podÈs atacar una unidad aliada.");
+            Debug.Log("No pod√©s atacar una unidad aliada.");
             return false;
         }
 
-        // Calcular la distancia desde quien lanza la carta hasta el objetivo.
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            target.transform.position
+        // Calcular la distancia en grilla desde quien lanza la carta hasta el objetivo.
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            target.currentCell
         );
 
         if (distance > card.distance)
         {
             Debug.Log(
-                $"El objetivo est· fuera de alcance. " +
+                $"El objetivo est√° fuera de alcance. " +
                 $"Distancia: {distance:F1}, alcance: {card.distance}."
             );
             return false;
@@ -181,21 +170,24 @@ public class CardExecutor : MonoBehaviour
         // Calcular bonus de ataque de las zonas activas.
         int damageTotal = CalculateDamage(card, sourceUnit);
 
-        // Aplicar daÒo.
+        Vector3 effectPos = new Vector3(
+            target.transform.position.x,
+            target.transform.position.y,
+            target.transform.position.z - 0.2f
+        );
+
+        // Aplicar da√±o.
         target.TakeDamage(damageTotal);
 
-        Vector3 newVector3 = new Vector3(target.transform.position.x, target.transform.position.y, target.transform.position.z - 0.2f);
-        PlayCardEffect(card, newVector3);
-
+        PlayCardEffect(card, effectPos);
 
         Debug.Log(
-            $"DaÒo base: {card.value} | " +
-            $"DaÒo total: {damageTotal}"
+            $"Da√±o base: {card.value} | " +
+            $"Da√±o total: {damageTotal}"
         );
 
         return true;
     }
-
 
     private bool HealUnit(CardSO card, Unit target, PlayerResources owner, Unit sourceUnit)
     {
@@ -204,7 +196,7 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit == null)
         {
-            Debug.Log("DebÈs seleccionar una unidad para usar esta carta.");
+            Debug.Log("Deb√©s seleccionar una unidad para usar esta carta.");
             return false;
         }
 
@@ -215,30 +207,30 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        // La curaciÛn solo puede afectar unidades aliadas.
+        // La curaci√≥n solo puede afectar unidades aliadas.
         if (target.owner == null ||
             target.owner.ownerType != owner.ownerType)
         {
-            Debug.Log("Solo podÈs curar unidades aliadas.");
+            Debug.Log("Solo pod√©s curar unidades aliadas.");
             return false;
         }
 
         // Validar el alcance desde la unidad que lanza la carta.
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            target.transform.position
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            target.currentCell
         );
 
         if (distance > card.distance)
         {
             Debug.Log(
-                $"La unidad est· fuera del alcance de curaciÛn. " +
+                $"La unidad est√° fuera del alcance de curaci√≥n. " +
                 $"Distancia: {distance:F1}, alcance: {card.distance}."
             );
             return false;
         }
 
-        // Calcular la curaciÛn.
+        // Calcular la curaci√≥n.
         int healingAmount = card.value;
 
         // Pasiva de Kalyar: Corriente Vital.
@@ -247,10 +239,10 @@ public class CardExecutor : MonoBehaviour
         {
             healingAmount += 1;
 
-            Debug.Log("°Corriente Vital! Kalyar potencia la curaciÛn +1.");
+            Debug.Log("¬°Corriente Vital! Kalyar potencia la curaci√≥n +1.");
         }
 
-        // Aplicar curaciÛn.
+        // Aplicar curaci√≥n.
         target.Heal(healingAmount);
 
         Vector3 newVector3 = new Vector3(
@@ -262,13 +254,12 @@ public class CardExecutor : MonoBehaviour
         PlayCardEffect(card, newVector3);
 
         Debug.Log(
-            $"{sourceUnit.name} usÛ {card.cardName} para curar a " +
+            $"{sourceUnit.name} us√≥ {card.cardName} para curar a " +
             $"{target.name} por {healingAmount} puntos."
         );
 
         return true;
     }
-
 
     private bool PlaceTrap(CardSO card, TileClick tile, PlayerResources owner, Unit sourceUnit)
     {
@@ -283,7 +274,7 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit == null)
         {
-            Debug.Log("DebÈs seleccionar una unidad para colocar la trampa.");
+            Debug.Log("Deb√©s seleccionar una unidad para colocar la trampa.");
             return false;
         }
 
@@ -293,21 +284,15 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        /*if (sourceUnit.element != card.HasElement)
-        {
-            Debug.Log($"{sourceUnit.name} no puede usar {card.cardName}.");
-            return false;
-        }*/
-
         // Comprobar el alcance desde la unidad seleccionada.
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            tile.transform.position
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            tile.cellCoords
         );
 
         if (distance > card.distance)
         {
-            Debug.Log("La casilla est· fuera del alcance de la carta.");
+            Debug.Log("La casilla est√° fuera del alcance de la carta.");
             return false;
         }
 
@@ -316,25 +301,31 @@ public class CardExecutor : MonoBehaviour
         tile.trapDamage = card.value;
 
         Renderer cellRenderer = tile.GetComponent<Renderer>();
-
         if (cellRenderer != null)
-            cellRenderer.material.color = new Color(0.2f, 0.8f, 1f);
+        {
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            cellRenderer.GetPropertyBlock(block);
+            Color trapColor = new Color(0.2f, 0.8f, 1f);
+            block.SetColor("_Color", trapColor);
+            block.SetColor("_BaseColor", trapColor);
+            cellRenderer.SetPropertyBlock(block);
+        }
 
         Debug.Log(
-            $"Trampa colocada en {tile.name}. DaÒo: {tile.trapDamage}"
+            $"Trampa colocada en {tile.name}. Da√±o: {tile.trapDamage}"
         );
 
         return true;
     }
 
-    private bool PlaceZone( CardSO card, TileClick tile, PlayerResources owner, Unit sourceUnit)
+    private bool PlaceZone(CardSO card, TileClick tile, PlayerResources owner, Unit sourceUnit)
     {
         if (card == null || tile == null || owner == null)
             return false;
 
         if (sourceUnit == null)
         {
-            Debug.Log("Seleccion· una unidad para lanzar la carta.");
+            Debug.Log("Seleccion√° una unidad para lanzar la carta.");
             return false;
         }
 
@@ -350,14 +341,14 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            tile.transform.position
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            tile.cellCoords
         );
 
         if (distance > card.distance)
         {
-            Debug.Log("La casilla est· fuera del alcance.");
+            Debug.Log("La casilla est√° fuera del alcance.");
             return false;
         }
 
@@ -393,40 +384,17 @@ public class CardExecutor : MonoBehaviour
 
         zone.Initialize(card, tile, owner);
 
-        Debug.Log($"Se colocÛ la zona {card.cardName} en {tile.name}.");
+        Debug.Log($"Se coloc√≥ la zona {card.cardName} en {tile.name}.");
 
         return true;
     }
 
-    private int GetZoneAttackBonus(Unit attacker)
-    {
-        if (attacker == null)
-            return 0;
-
-        int totalBonus = 0;
-
-        EffectZone[] zones =
-            FindObjectsByType<EffectZone>(FindObjectsSortMode.None);
-
-        foreach (EffectZone zone in zones)
-        {
-            if (zone == null)
-                continue;
-
-            totalBonus += zone.GetAttackBonus(attacker);
-        }
-
-        return totalBonus;
-    }
-
-    private bool DamageArea( CardSO card,  TileClick tile,  PlayerResources owner,   PlayerResources targetOwner,    Unit sourceUnit)
+    private bool DamageArea(CardSO card, TileClick tile, PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
     {
         if (card == null || tile == null ||
             owner == null || targetOwner == null)
         {
-
             return false;
-
         }
 
         if (sourceUnit == null)
@@ -445,15 +413,15 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        // Validar alcance desde el lanzador hasta el centro del ·rea.
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            tile.transform.position
+        // Validar alcance desde el lanzador hasta el centro del √°rea.
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            tile.cellCoords
         );
 
         if (distance > card.distance)
         {
-            Debug.Log("El ·rea seleccionada est· fuera del alcance.");
+            Debug.Log("El √°rea seleccionada est√° fuera del alcance.");
             return false;
         }
 
@@ -462,7 +430,9 @@ public class CardExecutor : MonoBehaviour
         int affectedUnits = 0;
         int damageTotal = CalculateDamage(card, sourceUnit);
 
-        foreach (GameObject obj in targetOwner.units)
+        List<GameObject> enemySnapshot = new List<GameObject>(targetOwner.units);
+
+        foreach (GameObject obj in enemySnapshot)
         {
             if (obj == null)
                 continue;
@@ -472,62 +442,33 @@ public class CardExecutor : MonoBehaviour
             if (enemy == null)
                 continue;
 
-            Vector2Int position = enemy.currentCell;
-
-            int dx = Mathf.Abs(position.x - center.x);
-            int dy = Mathf.Abs(position.y - center.y);
-
-            bool insideArea = false;
-
-            switch (card.areaShape)
-            {
-                case AreaShape.Single:
-                    insideArea = dx == 0 && dy == 0;
-                    break;
-
-                case AreaShape.Cross:
-                    insideArea = (dx == 0 || dy == 0) &&
-                                 dx + dy <= card.areaSize;
-                    break;
-
-                case AreaShape.Square:
-                    insideArea = dx <= card.areaSize &&
-                                 dy <= card.areaSize;
-                    break;
-
-                case AreaShape.Circle:
-                    insideArea = (dx * dx + dy * dy) <=
-                                 card.areaSize * card.areaSize;
-                    break;
-            }
-
-            if (!insideArea)
+            if (!GridControler.IsWithinArea(center, enemy.currentCell, card.areaShape, card.areaSize))
                 continue;
 
             enemy.TakeDamage(damageTotal);
             affectedUnits++;
 
             Debug.Log(
-                $"{enemy.name} recibiÛ {damageTotal} de daÒo."
+                $"{enemy.name} recibi√≥ {damageTotal} de da√±o."
             );
         }
 
         if (affectedUnits == 0)
         {
-            Debug.Log("No hay enemigos dentro del ·rea.");
+            Debug.Log("No hay enemigos dentro del √°rea.");
             return false;
         }
 
         PlayCardEffect(card, tile.transform.position);
 
         Debug.Log(
-            $"{card.cardName}: afectÛ a {affectedUnits} enemigos."
+            $"{card.cardName}: afect√≥ a {affectedUnits} enemigos."
         );
 
         return true;
     }
 
-    private bool AddShield( CardSO card,  Unit target,  PlayerResources owner,  Unit sourceUnit)
+    private bool AddShield(CardSO card, Unit target, PlayerResources owner, Unit sourceUnit)
     {
         if (card == null || target == null ||
             owner == null || sourceUnit == null)
@@ -547,9 +488,9 @@ public class CardExecutor : MonoBehaviour
             return false;
 
         // Validar alcance.
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            target.transform.position
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            target.currentCell
         );
 
         if (distance > card.distance)
@@ -576,26 +517,24 @@ public class CardExecutor : MonoBehaviour
         Destroy(effect, 5f);
     }
 
-
     private int CalculateDamage(CardSO card, Unit sourceUnit)
     {
         int bonus = EffectZone.GetTotalAttackBonus(sourceUnit);
 
-        // Pasiva del Heraldo: Afinidad Õgnea.
+        // Pasiva del Heraldo: Afinidad √çgnea.
         if (sourceUnit != null &&
             sourceUnit.hasHeraldoPassive &&
             card.elements == Element.Fire)
         {
             bonus += 1;
 
-            Debug.Log("°Afinidad Õgnea! El Heraldo aumenta su daÒo en +1.");
+            Debug.Log("¬°Afinidad √çgnea! El Heraldo aumenta su da√±o en +1.");
         }
 
         return card.value + bonus;
     }
 
-
-    private bool ApplyKnockback(CardSO card, TileClick tile,  PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
+    private bool ApplyKnockback(CardSO card, TileClick tile, PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
     {
         if (card == null || tile == null ||
             owner == null || targetOwner == null ||
@@ -609,9 +548,9 @@ public class CardExecutor : MonoBehaviour
             sourceUnit.HasElement != Element.All)
             return false;
 
-        float distance = Vector3.Distance(
-            sourceUnit.transform.position,
-            tile.transform.position
+        float distance = Vector2.Distance(
+            sourceUnit.currentCell,
+            tile.cellCoords
         );
 
         if (distance > card.distance)
@@ -631,7 +570,7 @@ public class CardExecutor : MonoBehaviour
                 allUnits.Add(unit);
         }
 
-        // Seleccionamos los personajes dentro del ·rea.
+        // Seleccionamos los personajes dentro del √°rea.
         List<Unit> affectedUnits = new List<Unit>();
 
         foreach (Unit unit in allUnits)
@@ -651,7 +590,7 @@ public class CardExecutor : MonoBehaviour
         if (affectedUnits.Count == 0)
             return false;
 
-        // Reproducir el efecto en el centro de la explosiÛn.
+        // Reproducir el efecto en el centro de la explosi√≥n.
         PlayCardEffect(card, tile.transform.position);
 
         // Ejecutar el empuje de manera animada.
@@ -662,9 +601,9 @@ public class CardExecutor : MonoBehaviour
         return true;
     }
 
-    private IEnumerator KnockbackRoutine( CardSO card,  List<Unit> affectedUnits, List<Unit> allUnits, Vector2Int center)
+    private IEnumerator KnockbackRoutine(CardSO card, List<Unit> affectedUnits, List<Unit> allUnits, Vector2Int center)
     {
-        // Primero empujamos a los personajes m·s cercanos al centro.
+        // Primero empujamos a los personajes m√°s cercanos al centro.
         affectedUnits = affectedUnits
             .OrderBy(unit =>
                 Mathf.Abs(unit.currentCell.x - center.x) +
@@ -703,7 +642,7 @@ public class CardExecutor : MonoBehaviour
                 );
             }
 
-            // Cada unidad tiene su propio lÌmite de empuje.
+            // Cada unidad tiene su propio l√≠mite de empuje.
             for (int i = 0; i < push; i++)
             {
                 if (unit == null)
@@ -727,10 +666,10 @@ public class CardExecutor : MonoBehaviour
             }
         }
 
-        Debug.Log("La onda expansiva terminÛ.");
+        Debug.Log("La onda expansiva termin√≥.");
     }
 
-    private IEnumerator TryPushUnit( Unit unit, Vector2Int direction, List<Unit> allUnits, HashSet<Unit> processing,PushResult result,CardSO card)
+    private IEnumerator TryPushUnit(Unit unit, Vector2Int direction, List<Unit> allUnits, HashSet<Unit> processing, PushResult result, CardSO card)
     {
         if (unit == null || processing.Contains(unit))
         {
@@ -823,7 +762,7 @@ public class CardExecutor : MonoBehaviour
         processing.Remove(unit);
     }
 
-    private IEnumerator TryLateralMove(Unit unit,Vector2Int direction,List<Unit> allUnits,PushResult result,CardSO card)
+    private IEnumerator TryLateralMove(Unit unit, Vector2Int direction, List<Unit> allUnits, PushResult result, CardSO card)
     {
         // Direcciones perpendiculares al empuje.
         Vector2Int sideA = new Vector2Int(
@@ -868,7 +807,7 @@ public class CardExecutor : MonoBehaviour
         result.moved = false;
     }
 
-    private bool TeleportUnit(CardSO card, TileClick destination, Unit target,PlayerResources owner, Unit sourceUnit)
+    private bool TeleportUnit(CardSO card, TileClick destination, Unit target, PlayerResources owner, Unit sourceUnit)
     {
         if (card == null || destination == null ||
             target == null || owner == null || sourceUnit == null)
@@ -883,36 +822,25 @@ public class CardExecutor : MonoBehaviour
         // Validar elemento.
         if (sourceUnit.HasElement != Element.All)
         {
-            Debug.Log("Solo una unidad All puede utilizar DistorsiÛn Espacial.");
+            Debug.Log("Solo una unidad All puede utilizar Distorsi√≥n Espacial.");
             return false;
         }
 
         // No permitir teletransportar a una unidad petrificada.
         if (target.isPetrified)
         {
-            Debug.Log("No podÈs teletransportar una unidad petrificada.");
+            Debug.Log("No pod√©s teletransportar una unidad petrificada.");
             return false;
         }
 
-        // Comprobar si el destino est· ocupado.
-        List<Unit> allUnits = owner.units
-            .Concat(Manager.Instance.enemy.units)
-            .Where(obj => obj != null)
-            .Select(obj => obj.GetComponent<Unit>())
-            .Where(unit => unit != null)
-            .ToList();
-
-        bool occupied = allUnits.Any(unit =>
-            unit != target &&
-            unit.currentCell == destination.cellCoords);
-
-        if (occupied)
+        // Comprobar si el destino est√° ocupado.
+        if (!destination.IsFree() && destination.unitInCell != target.gameObject)
         {
-            Debug.Log("La casilla de destino est· ocupada.");
+            Debug.Log("La casilla de destino est√° ocupada.");
             return false;
         }
 
-        // Comprobar si el lanzador est· dentro de un Nexus aliado.
+        // Comprobar si el lanzador est√° dentro de un Nexus aliado.
         bool globalRange = EffectZone.IsUnitInsideNexus(sourceUnit);
 
         float distance = Vector2Int.Distance(
@@ -922,11 +850,13 @@ public class CardExecutor : MonoBehaviour
 
         if (!globalRange && distance > card.distance)
         {
-            Debug.Log("La casilla est· fuera del alcance.");
+            Debug.Log("La casilla est√° fuera del alcance.");
             return false;
         }
 
-        // Teletransportar instant·neamente.
+        Vector2Int previousCell = target.currentCell;
+
+        // Teletransportar instant√°neamente.
         target.currentCell = destination.cellCoords;
 
         target.transform.position = new Vector3(
@@ -935,19 +865,35 @@ public class CardExecutor : MonoBehaviour
             destination.cellCoords.y
         );
 
+        if (GridControler.Instance != null)
+        {
+            GridControler.Instance.MoveUnitOnGrid(target, previousCell, destination.cellCoords);
+        }
+
+        if (destination.hasTrap)
+        {
+            destination.TriggerTrap(target);
+        }
+
+        EffectZone.CheckFireMovement(target, destination.cellCoords);
+
         PlayCardEffect(card, destination.transform.position);
 
         Debug.Log(
-            $"{sourceUnit.name} utilizÛ {card.cardName} y teletransportÛ a {target.name}."
+            $"{sourceUnit.name} utiliz√≥ {card.cardName} y teletransport√≥ a {target.name}."
         );
 
         return true;
     }
+
     private TileClick FindTile(Vector2Int cell)
     {
-        TileClick[] tiles = FindObjectsByType<TileClick>(
-            FindObjectsSortMode.None
-        );
+        if (GridControler.Instance != null)
+        {
+            return GridControler.Instance.GetTile(cell);
+        }
+
+        TileClick[] tiles = FindObjectsByType<TileClick>();
 
         foreach (TileClick tile in tiles)
         {
@@ -958,6 +904,3 @@ public class CardExecutor : MonoBehaviour
         return null;
     }
 }
-
-
-

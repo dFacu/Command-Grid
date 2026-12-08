@@ -11,7 +11,7 @@ public class Commander : Unit
         if (owner.SpendPoints(specialAbilityCost))
         {
             Debug.Log($"{commanderName} usa su habilidad especial");
-            // Aquí podés meter lógica: curar unidades, buff global, etc.
+            // AquÃ­ podÃ©s meter lÃ³gica: curar unidades, buff global, etc.
         }
         else
         {

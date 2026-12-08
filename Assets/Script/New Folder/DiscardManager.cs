@@ -11,7 +11,8 @@ public class DiscardManager : MonoBehaviour
 
     private void UpdateDiscardCount()
     {
-        discardCount.text = discardCards.Count.ToString();
+        if (discardCount != null)
+            discardCount.text = discardCards.Count.ToString();
         discardCardsCount = discardCards.Count;
     }
 

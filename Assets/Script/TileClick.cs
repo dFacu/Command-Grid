@@ -1,5 +1,4 @@
-﻿using Unity.VisualScripting;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.EventSystems;
 
 public class TileClick : MonoBehaviour, IPointerClickHandler
@@ -11,6 +10,7 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public bool hasTrap = false;
     public int trapDamage = 0;
+
     private void Start()
     {
         // Convertimos la posición del mundo a coordenadas de grilla
@@ -22,39 +22,51 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public bool IsFree()
     {
+        if (occupied && unitInCell == null)
+        {
+            occupied = false;
+        }
+
         return !occupied && unitInCell == null;
     }
 
-    private void OnTriggerEnter(Collider other)
+    public void SetUnit(GameObject unit)
     {
-        occupied = true;
-
-        if (other.gameObject.CompareTag("Comandante"))
-        {
-
-
-            // Si hay trampa → explota
-            if (hasTrap)
-            {
-                Unit unit = other.GetComponent<Unit>();
-                if (unit != null)
-                {
-                    unit.TakeDamage(trapDamage);
-                    hasTrap = false; // se consume
-                    Debug.Log($"¡Trampa explotó! {unit.name} recibió {trapDamage} de daño.");
-                }
-            }
-        }
+        unitInCell = unit;
+        occupied = unit != null;
     }
 
-    private void OnTriggerExit(Collider other)
+    public void ClearUnit()
     {
-            occupied = false;
+        unitInCell = null;
+        occupied = false;
+    }
+
+    public void TriggerTrap(Unit unit)
+    {
+        if (!hasTrap || unit == null)
+            return;
+
+        unit.TakeDamage(trapDamage);
+        hasTrap = false;
+        trapDamage = 0;
+        Debug.Log($"¡Trampa explotó! {unit.name} recibió daño.");
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        PlayerResources.Instance.TryMoveOrAttack(cellCoords);
+        if (TurnManager.Instance != null)
+        {
+            if (TurnManager.Instance.IsGameOver ||
+                TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn)
+            {
+                return;
+            }
+        }
 
+        if (Manager.Instance != null && Manager.Instance.player != null)
+        {
+            Manager.Instance.player.TryMoveOrAttack(cellCoords);
+        }
     }
 }

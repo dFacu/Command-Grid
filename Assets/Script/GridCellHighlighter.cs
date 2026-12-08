@@ -1,10 +1,10 @@
-
 using UnityEngine;
 using static TurnManager;
 
 public class GridCellHighlighter : MonoBehaviour
 {
     private MeshRenderer meshRenderer;
+    private MaterialPropertyBlock propertyBlock;
     private Color originalColor;
 
     public Color highlightColor = Color.cadetBlue;
@@ -17,29 +17,41 @@ public class GridCellHighlighter : MonoBehaviour
     {
         meshRenderer = GetComponent<MeshRenderer>();
         gridCell = GetComponent<TileClick>();
+        propertyBlock = new MaterialPropertyBlock();
 
-        originalColor = meshRenderer.material.color;
+        if (meshRenderer != null && meshRenderer.sharedMaterial != null)
+        {
+            originalColor = meshRenderer.sharedMaterial.HasProperty("_BaseColor")
+                ? meshRenderer.sharedMaterial.GetColor("_BaseColor")
+                : meshRenderer.sharedMaterial.color;
+        }
     }
 
     private void OnMouseEnter()
     {
-        if (TurnManager.Instance.currentTurn == TurnState.EnemyTurn)
+        if (meshRenderer == null || gridCell == null)
+            return;
+
+        if (TurnManager.Instance != null &&
+            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn == TurnState.EnemyTurn))
         {
-            meshRenderer.material.color = highlightColor;
+            ApplyColor(highlightColor);
             return;
         }
 
-        Unit selectedUnit =  Manager.Instance.player.selectedUnit;
+        Unit selectedUnit = Manager.Instance != null && Manager.Instance.player != null
+            ? Manager.Instance.player.selectedUnit
+            : null;
 
         if (selectedUnit == null)
         {
-            meshRenderer.material.color = highlightColor;
+            ApplyColor(highlightColor);
             return;
         }
 
-        if (gridCell.occupied)
+        if (!gridCell.IsFree())
         {
-            meshRenderer.material.color = negColor;
+            ApplyColor(negColor);
             return;
         }
 
@@ -49,19 +61,33 @@ public class GridCellHighlighter : MonoBehaviour
             gridCell.cellCoords.y - selectedUnit.currentCell.y
         );
 
-        int availableMovement = EffectZone.IsInsideMovementPenalty(
+        int availableMovement = EffectZone.GetMovementRange(
             selectedUnit,
             gridCell.cellCoords
-        )
-        ? Mathf.CeilToInt(selectedUnit.movementRange * 0.5f)
-        : selectedUnit.movementRange;
+        );
 
-        meshRenderer.material.color =
-            distance <= availableMovement ? posColor : negColor;
+        ApplyColor(distance <= availableMovement ? posColor : negColor);
     }
 
     private void OnMouseExit()
     {
-        meshRenderer.material.color = originalColor;
+        if (meshRenderer == null)
+            return;
+
+        if (gridCell != null && gridCell.hasTrap)
+        {
+            ApplyColor(new Color(0.2f, 0.8f, 1f));
+            return;
+        }
+
+        ApplyColor(originalColor);
+    }
+
+    private void ApplyColor(Color color)
+    {
+        meshRenderer.GetPropertyBlock(propertyBlock);
+        propertyBlock.SetColor("_Color", color);
+        propertyBlock.SetColor("_BaseColor", color);
+        meshRenderer.SetPropertyBlock(propertyBlock);
     }
 }

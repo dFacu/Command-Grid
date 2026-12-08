@@ -1,16 +1,11 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.SocialPlatforms.Impl;
-using UnityEngine.XR;
 using static AIAnalyzer;
-using static UnityEngine.UI.GridLayoutGroup;
 
 public class IAEnemy : MonoBehaviour
 {
-
     public static IAEnemy Instance;
     public AIAnalyzer aiAnalyzer;
 
@@ -20,7 +15,6 @@ public class IAEnemy : MonoBehaviour
     public int currentMana = 0;
     public int maxMana = 3;
     public float playDelay = 0.5f;
-
 
     public TextMeshProUGUI textPoint;
     public TextMeshProUGUI textLifeComander;
@@ -35,15 +29,31 @@ public class IAEnemy : MonoBehaviour
 
     private void Update()
     {
-        textLifeComander.text = Manager.Instance.enemy.units[0].GetComponent<Unit>().health.ToString();
+        if (Manager.Instance == null || Manager.Instance.enemy == null)
+            return;
+
         currentMana = Manager.Instance.enemy.currentPoints;
-        textPoint.text = Manager.Instance.enemy.currentPoints.ToString();
+
+        if (textPoint != null)
+        {
+            textPoint.text = currentMana.ToString();
+        }
+
+        if (textLifeComander != null)
+        {
+            Unit commander = Manager.Instance.enemy.GetCommanderUnit();
+            textLifeComander.text = commander != null ? commander.health.ToString() : "0";
+        }
     }
 
     public void InitPlayer(List<CardSO> startingDeck)
     {
+        if (deckManager == null || startingDeck == null)
+            return;
+
         // Copiar el mazo inicial
         deckManager.deck = new List<CardSO>(startingDeck);
+        deckManager.deck.RemoveAll(card => card == null);
 
         // Barajar
         deckManager.ShuffleDeck();
@@ -64,9 +74,15 @@ public class IAEnemy : MonoBehaviour
 
     public void PlayTurn()
     {
-        currentMana = Mathf.Min(maxMana, currentMana + 1);
+        if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
+            return;
 
-        if (hand.Count < maxHandSize)
+        if (Manager.Instance != null && Manager.Instance.enemy != null)
+        {
+            currentMana = Manager.Instance.enemy.currentPoints;
+        }
+
+        if (deckManager != null && hand.Count < maxHandSize)
         {
             CardSO drawn = deckManager.DrawCard();
             if (drawn != null) hand.Add(drawn);
@@ -79,6 +95,9 @@ public class IAEnemy : MonoBehaviour
     {
         lastCardPlayed = false;
 
+        if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
+            yield break;
+
         TileClick tile = null;
         Unit target = null;
         Unit sourceUnit = null;
@@ -86,163 +105,153 @@ public class IAEnemy : MonoBehaviour
         switch (card.effectType)
         {
             case EffectType.SpawnUnit:
-
-                AIAnalyzer.AISpawnOption spawn =
-                    aiAnalyzer.FindBestSpawnPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
-
-                if (spawn == null)
                 {
-                    Debug.LogWarning("IA: No encontró una posición para invocar.");
-                    yield break;
+                    AIAnalyzer.AISpawnOption spawn =
+                        aiAnalyzer.FindBestSpawnPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
+
+                    if (spawn == null)
+                    {
+                        Debug.LogWarning("IA: No encontró una posición para invocar.");
+                        yield break;
+                    }
+
+                    tile = spawn.tile;
+
+                    Debug.Log(
+                        $"IA: Invocará {card.cardName} en {tile.cellCoords}. " +
+                        $"Score: {spawn.score}"
+                    );
+                    break;
                 }
-
-                tile = spawn.tile;
-
-                Debug.Log(
-                    $"IA: Invocará {card.cardName} en {tile.cellCoords}. " +
-                    $"Score: {spawn.score}"
-                );
-
-                break;
 
             case EffectType.Damage:
+                {
+                    AIAnalyzer.AIAttackOption attack =
+                        aiAnalyzer.FindBestDamagePlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
 
-                AIAnalyzer.AIAttackOption attack =
-                    aiAnalyzer.FindBestDamagePlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
+                    if (attack == null)
+                    {
+                        Debug.LogWarning("IA: No encontró un ataque conveniente.");
+                        yield break;
+                    }
+
+                    sourceUnit = attack.sourceUnit;
+                    target = attack.target;
+
+                    Debug.Log(
+                        $"IA eligió atacar con {sourceUnit.name} " +
+                        $"a {target.name}. " +
+                        $"Daño esperado: {attack.expectedDamage} | " +
+                        $"Puntuación: {attack.score}"
                     );
-
-                if (attack == null)
-                {
-                    Debug.LogWarning("IA: No encontró un ataque conveniente.");
-                    yield break;
+                    break;
                 }
-
-                sourceUnit = attack.sourceUnit;
-                target = attack.target;
-
-                Debug.Log(
-                    $"IA eligió atacar con {sourceUnit.name} " +
-                    $"a {target.name}. " +
-                    $"Daño esperado: {attack.expectedDamage} | " +
-                    $"Puntuación: {attack.score}"
-                );
-
-                break;
-
-                if (target == null || sourceUnit == null)
-                {
-                    Debug.LogWarning("IA: No encontró un objetivo para atacar.");
-                    yield break;
-                }
-
-                Debug.Log($"IA: {sourceUnit.name} ataca a {target.name}");
-
-                break;
 
             case EffectType.Heal:
-
-                AIAnalyzer.AIHealOption heal =
-                    aiAnalyzer.FindBestHealPlay(
-                        card,
-                        Manager.Instance.enemy
-                    );
-
-                if (heal == null)
                 {
-                    Debug.LogWarning("IA: No encontró una unidad para curar.");
-                    yield break;
+                    AIAnalyzer.AIHealOption heal =
+                        aiAnalyzer.FindBestHealPlay(
+                            card,
+                            Manager.Instance.enemy
+                        );
+
+                    if (heal == null)
+                    {
+                        Debug.LogWarning("IA: No encontró una unidad para curar.");
+                        yield break;
+                    }
+
+                    target = heal.target;
+                    sourceUnit = heal.sourceUnit;
+
+                    Debug.Log(
+                        $"IA: {sourceUnit.name} cura a {target.name} " +
+                        $"por {heal.actualHeal} puntos. Score: {heal.score}"
+                    );
+                    break;
                 }
-
-                target = heal.target;
-                sourceUnit = heal.sourceUnit;
-
-                Debug.Log(
-                    $"IA: {sourceUnit.name} cura a {target.name} " +
-                    $"por {heal.actualHeal} puntos. Score: {heal.score}"
-                );
-
-                break;
 
             case EffectType.Shield:
-
-                AIAnalyzer.AIShieldOption shield =
-                    aiAnalyzer.FindBestShieldPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
-
-                if (shield == null)
                 {
-                    Debug.LogWarning("IA: No encontró una unidad para proteger.");
-                    yield break;
+                    AIAnalyzer.AIShieldOption shield =
+                        aiAnalyzer.FindBestShieldPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
+
+                    if (shield == null)
+                    {
+                        Debug.LogWarning("IA: No encontró una unidad para proteger.");
+                        yield break;
+                    }
+
+                    target = shield.target;
+                    sourceUnit = shield.sourceUnit;
+
+                    Debug.Log(
+                        $"IA: {sourceUnit.name} aplica escudo a {target.name}. " +
+                        $"Escudo actual: {target.shield} | Score: {shield.score}"
+                    );
+                    break;
                 }
-
-                target = shield.target;
-                sourceUnit = shield.sourceUnit;
-
-                Debug.Log(
-                    $"IA: {sourceUnit.name} aplica escudo a {target.name}. " +
-                    $"Escudo actual: {target.shield} | Score: {shield.score}"
-                );
-
-                break;
 
             case EffectType.DamageArea:
-
-                AIAnalyzer.AIAreaOption area =
-                    aiAnalyzer.FindBestDamageAreaPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
-
-                if (area == null)
                 {
-                    Debug.LogWarning("IA: No encontró un área válida para atacar.");
-                    yield break;
+                    AIAnalyzer.AIAreaOption area =
+                        aiAnalyzer.FindBestDamageAreaPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
+
+                    if (area == null)
+                    {
+                        Debug.LogWarning("IA: No encontró un área válida para atacar.");
+                        yield break;
+                    }
+
+                    tile = area.targetTile;
+                    sourceUnit = area.sourceUnit;
+
+                    Debug.Log(
+                        $"IA: {sourceUnit.name} lanza un ataque de área en " +
+                        $"{tile.cellCoords}. Enemigos alcanzados: {area.enemiesHit} | " +
+                        $"Eliminaciones posibles: {area.enemiesKilled} | " +
+                        $"Score: {area.score}"
+                    );
+                    break;
                 }
-
-                tile = area.targetTile;
-                sourceUnit = area.sourceUnit;
-
-                Debug.Log(
-                    $"IA: {sourceUnit.name} lanza un ataque de área en " +
-                    $"{tile.cellCoords}. Enemigos alcanzados: {area.enemiesHit} | " +
-                    $"Eliminaciones posibles: {area.enemiesKilled} | " +
-                    $"Score: {area.score}"
-                );
-
-                break;
 
             case EffectType.Petrify:
-
-                AIAnalyzer.AIPetrifyOption petrify =
-                    aiAnalyzer.FindBestPetrifyPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
-
-                if (petrify == null)
                 {
-                    Debug.LogWarning("IA: No hay enemigos para petrificar.");
-                    yield break;
+                    AIAnalyzer.AIPetrifyOption petrify =
+                        aiAnalyzer.FindBestPetrifyPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
+
+                    if (petrify == null)
+                    {
+                        Debug.LogWarning("IA: No hay enemigos para petrificar.");
+                        yield break;
+                    }
+
+                    Debug.Log(
+                        $"IA: Utilizará Petrify sobre {petrify.enemiesAffected} enemigos. " +
+                        $"Score: {petrify.score}"
+                    );
+                    break;
                 }
-
-                Debug.Log(
-                    $"IA: Utilizará Petrify sobre {petrify.enemiesAffected} enemigos. " +
-                    $"Score: {petrify.score}"
-                );
-
-                break;
 
             case EffectType.Terrain:
                 {
@@ -263,7 +272,6 @@ public class IAEnemy : MonoBehaviour
                         $"Aliados beneficiados: {terrain.alliesBenefited}. " +
                         $"Enemigos afectados: {terrain.enemiesAffected}."
                     );
-
                     break;
                 }
         }
@@ -288,9 +296,14 @@ public class IAEnemy : MonoBehaviour
 
             // Registrar las pasivas después de ejecutar correctamente.
             if (sourceUnit != null)
+            {
                 sourceUnit.RegisterElementalCard(card);
+                EffectZone.RegisterNexusCardUse(sourceUnit, card);
+            }
 
-            deckManager.Discard(card);
+            if (deckManager != null)
+                deckManager.Discard(card);
+
             hand.Remove(card);
 
             lastCardPlayed = true;
@@ -308,19 +321,26 @@ public class IAEnemy : MonoBehaviour
     {
         yield return new WaitForSeconds(0.3f);
 
+        if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
+            yield break;
+
         // Primero mover las unidades.
         yield return StartCoroutine(MoveUnitsRoutine());
 
         // Después comenzar a jugar cartas.
-
         bool playedSomething = true;
         int safety = 0;
 
         while (playedSomething && safety < 10)
         {
+            if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
+                yield break;
+
             playedSomething = false;
             CardSO best = null;
             int bestScore = int.MinValue;
+
+            currentMana = Manager.Instance.enemy.currentPoints;
 
             foreach (CardSO card in hand)
             {
@@ -349,117 +369,69 @@ public class IAEnemy : MonoBehaviour
             yield return new WaitForSeconds(playDelay);
         }
 
-        // Cuando termina realmente su turno → avisa al TurnManager
-        TurnManager.Instance.EndEnemyTurn();
+        if (TurnManager.Instance != null && !TurnManager.Instance.IsGameOver)
+        {
+            // Cuando termina realmente su turno → avisa al TurnManager
+            TurnManager.Instance.EndEnemyTurn();
+        }
     }
-
-
 
     private bool CanPlayCard(CardSO card)
     {
+        if (card == null)
+            return false;
+
         Unit sourceUnit = GetSourceUnitForCard(card);
 
         int finalCost = sourceUnit != null
             ? sourceUnit.GetCardCost(card)
             : card.cost;
 
-        if (finalCost > currentMana)
+        int manaAvailable = Manager.Instance != null && Manager.Instance.enemy != null
+            ? Manager.Instance.enemy.currentPoints
+            : currentMana;
+
+        if (finalCost > manaAvailable)
             return false;
 
         if (card.effectType == EffectType.SpawnUnit)
         {
-            AIAnalyzer.AISpawnOption spawn =
-                aiAnalyzer.FindBestSpawnPlay(
-                    card,
-                    Manager.Instance.enemy,
-                    Manager.Instance.player
-                );
-
-            if (spawn == null)
-                return false;
+            return aiAnalyzer.FindBestSpawnPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
         }
 
         if (card.effectType == EffectType.Damage)
         {
-            AIAnalyzer.AIAttackOption attack =
-                aiAnalyzer.FindBestDamagePlay(
-                    card,
-                    Manager.Instance.enemy,
-                    Manager.Instance.player
-                );
-
-            if (attack == null)
-                return false;
+            return aiAnalyzer.FindBestDamagePlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
         }
 
         if (card.effectType == EffectType.Heal)
         {
-            AIAnalyzer.AIHealOption heal =
-                aiAnalyzer.FindBestHealPlay(
-                    card,
-                    Manager.Instance.enemy
-                );
-
-            if (heal == null)
-                return false;
+            return aiAnalyzer.FindBestHealPlay(card, Manager.Instance.enemy) != null;
         }
 
         if (card.effectType == EffectType.Shield)
         {
-            AIAnalyzer.AIShieldOption shield =
-                aiAnalyzer.FindBestShieldPlay(
-                    card,
-                    Manager.Instance.enemy,
-                    Manager.Instance.player
-                );
-
-            if (shield == null)
-                return false;
+            return aiAnalyzer.FindBestShieldPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
         }
 
         if (card.effectType == EffectType.DamageArea)
         {
-            AIAnalyzer.AIAreaOption area =
-                aiAnalyzer.FindBestDamageAreaPlay(
-                    card,
-                    Manager.Instance.enemy,
-                    Manager.Instance.player
-                );
-
-            if (area == null)
-                return false;
+            return aiAnalyzer.FindBestDamageAreaPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
         }
 
         if (card.effectType == EffectType.Petrify)
         {
-            AIAnalyzer.AIPetrifyOption petrify =
-                aiAnalyzer.FindBestPetrifyPlay(
-                    card,
-                    Manager.Instance.enemy,
-                    Manager.Instance.player
-                );
-
-            if (petrify == null)
-                return false;
+            return aiAnalyzer.FindBestPetrifyPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
         }
 
         if (card.effectType == EffectType.Terrain)
         {
-            AIAnalyzer.AITerrainOption Terrain = 
-                aiAnalyzer.FindBestTerrainPlay(
-                    card,
-                    Manager.Instance.enemy,
-                    Manager.Instance.player
-                    );
-
-            if (Terrain == null)
-                return false;
+            return aiAnalyzer.FindBestTerrainPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
         }
-
-
 
         return true;
     }
+
     private int EvaluateCard(CardSO card)
     {
         int score = 0;
@@ -467,103 +439,103 @@ public class IAEnemy : MonoBehaviour
         switch (card.effectType)
         {
             case EffectType.Damage:
+                {
+                    AIAnalyzer.AIAttackOption attack =
+                        aiAnalyzer.FindBestDamagePlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
 
-                AIAnalyzer.AIAttackOption attack =
-                    aiAnalyzer.FindBestDamagePlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
+                    if (attack == null)
+                        return int.MinValue;
 
-                if (attack == null)
-                    return int.MinValue;
-
-                score += attack.score;
-
-                break;
+                    score += attack.score;
+                    break;
+                }
 
             case EffectType.SpawnUnit:
+                {
+                    AIAnalyzer.AISpawnOption spawn =
+                        aiAnalyzer.FindBestSpawnPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
 
-                AIAnalyzer.AISpawnOption spawn =
-                    aiAnalyzer.FindBestSpawnPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
+                    if (spawn == null)
+                        return int.MinValue;
 
-                if (spawn == null)
-                    return int.MinValue;
-
-                score += 25 + spawn.score;
-
-                break;
+                    score += 25 + spawn.score;
+                    break;
+                }
 
             case EffectType.Heal:
+                {
+                    AIAnalyzer.AIHealOption heal =
+                        aiAnalyzer.FindBestHealPlay(
+                            card,
+                            Manager.Instance.enemy
+                        );
 
-                AIAnalyzer.AIHealOption heal =
-                    aiAnalyzer.FindBestHealPlay(
-                        card,
-                        Manager.Instance.enemy
-                    );
+                    if (heal == null)
+                        return int.MinValue;
 
-                if (heal == null)
-                    return int.MinValue;
-
-                score += heal.score;
-
-                break;
+                    score += heal.score;
+                    break;
+                }
 
             case EffectType.Shield:
+                {
+                    AIAnalyzer.AIShieldOption shield =
+                        aiAnalyzer.FindBestShieldPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
 
-                AIAnalyzer.AIShieldOption shield =
-                    aiAnalyzer.FindBestShieldPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
+                    if (shield == null)
+                        return int.MinValue;
 
-                if (shield == null)
-                    return int.MinValue;
-
-                score += shield.score;
-
-                break;
+                    score += shield.score;
+                    break;
+                }
 
             case EffectType.Trap:
                 score += 20;
                 break;
 
             case EffectType.DamageArea:
+                {
+                    AIAnalyzer.AIAreaOption area =
+                        aiAnalyzer.FindBestDamageAreaPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
 
-                AIAnalyzer.AIAreaOption area =
-                    aiAnalyzer.FindBestDamageAreaPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
+                    if (area == null)
+                        return int.MinValue;
 
-                if (area == null)
-                    return int.MinValue;
-
-                score += area.score;
-
-                break;
+                    score += area.score;
+                    break;
+                }
 
             case EffectType.Petrify:
+                {
+                    AIAnalyzer.AIPetrifyOption petrify =
+                        aiAnalyzer.FindBestPetrifyPlay(
+                            card,
+                            Manager.Instance.enemy,
+                            Manager.Instance.player
+                        );
 
-                AIAnalyzer.AIPetrifyOption petrify =
-                    aiAnalyzer.FindBestPetrifyPlay(
-                        card,
-                        Manager.Instance.enemy,
-                        Manager.Instance.player
-                    );
+                    if (petrify == null)
+                        return int.MinValue;
 
-                if (petrify == null)
-                    return int.MinValue;
-
-                score += petrify.score;
-
-                break;
+                    score += petrify.score;
+                    break;
+                }
 
             case EffectType.Terrain:
                 {
@@ -590,9 +562,16 @@ public class IAEnemy : MonoBehaviour
         PlayerResources enemy = TurnManager.Instance.enemy;
         PlayerResources player = TurnManager.Instance.player;
 
+        if (enemy == null || player == null || GridControler.Instance == null)
+            yield break;
 
-        foreach (GameObject obj in enemy.units)
+        List<GameObject> enemyUnitsSnapshot = new List<GameObject>(enemy.units);
+
+        foreach (GameObject obj in enemyUnitsSnapshot)
         {
+            if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
+                yield break;
+
             if (obj == null)
                 continue;
 
@@ -634,35 +613,34 @@ public class IAEnemy : MonoBehaviour
             TileClick bestTile = null;
             float bestDistance = closestDistance;
 
-            TileClick[] cells =
-                FindObjectsByType<TileClick>(FindObjectsSortMode.None);
-
-            foreach (TileClick cell in cells)
+            for (int x = 0; x < GridControler.Instance.width; x++)
             {
-                if (cell == null || cell.occupied)
-                    continue;
-
-                int movement = unit.movementRange;
-
-                if (EffectZone.IsInsideMovementPenalty(unit, cell.cellCoords))
-                    movement = Mathf.CeilToInt(movement * 0.5f);
-
-                int distanceFromUnit =
-                    Mathf.Abs(cell.cellCoords.x - unit.currentCell.x) +
-                    Mathf.Abs(cell.cellCoords.y - unit.currentCell.y);
-
-                if (distanceFromUnit == 0 || distanceFromUnit > movement)
-                    continue;
-
-                float distanceToEnemy = Vector2.Distance(
-                    cell.cellCoords,
-                    closestEnemy.currentCell
-                );
-
-                if (distanceToEnemy < bestDistance)
+                for (int y = 0; y < GridControler.Instance.height; y++)
                 {
-                    bestDistance = distanceToEnemy;
-                    bestTile = cell;
+                    TileClick cell = GridControler.Instance.GetTile(new Vector2Int(x, y));
+
+                    if (cell == null || !cell.IsFree())
+                        continue;
+
+                    int movement = EffectZone.GetMovementRange(unit, cell.cellCoords);
+
+                    int distanceFromUnit =
+                        Mathf.Abs(cell.cellCoords.x - unit.currentCell.x) +
+                        Mathf.Abs(cell.cellCoords.y - unit.currentCell.y);
+
+                    if (distanceFromUnit == 0 || distanceFromUnit > movement)
+                        continue;
+
+                    float distanceToEnemy = Vector2.Distance(
+                        cell.cellCoords,
+                        closestEnemy.currentCell
+                    );
+
+                    if (distanceToEnemy < bestDistance)
+                    {
+                        bestDistance = distanceToEnemy;
+                        bestTile = cell;
+                    }
                 }
             }
 
@@ -678,6 +656,7 @@ public class IAEnemy : MonoBehaviour
     private Unit GetSourceUnitForCard(CardSO card)
     {
         PlayerResources enemy = TurnManager.Instance.enemy;
+        if (enemy == null) return null;
 
         foreach (GameObject obj in enemy.units)
         {

@@ -7,12 +7,26 @@ public class PlayerData : MonoBehaviour
 
     public TextMeshProUGUI textPoint;
     public TextMeshProUGUI textLifeComander;
-    //public TextMeshProUGUI textName;
 
+    private void Awake()
+    {
+        Instance = this;
+    }
 
     private void Update()
     {
-        textLifeComander.text = Manager.Instance.player.units[0].GetComponent<Unit>().health.ToString();
-        textPoint.text = Manager.Instance.player.currentPoints.ToString();
+        if (Manager.Instance == null || Manager.Instance.player == null)
+            return;
+
+        if (textPoint != null)
+        {
+            textPoint.text = Manager.Instance.player.currentPoints.ToString();
+        }
+
+        if (textLifeComander != null)
+        {
+            Unit commander = Manager.Instance.player.GetCommanderUnit();
+            textLifeComander.text = commander != null ? commander.health.ToString() : "0";
+        }
     }
 }

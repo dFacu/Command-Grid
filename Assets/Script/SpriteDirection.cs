@@ -9,16 +9,21 @@ public class SpriteDirection : MonoBehaviour
     // false = mira a la izquierda
     [SerializeField] private bool miraDerechaPorDefecto = true;
 
-
     public void MirarDerecha()
     {
-        spriteRenderer.flipX = !miraDerechaPorDefecto;
-        spriteRenderer2.flipX = !miraDerechaPorDefecto;
+        if (spriteRenderer != null)
+            spriteRenderer.flipX = !miraDerechaPorDefecto;
+
+        if (spriteRenderer2 != null)
+            spriteRenderer2.flipX = !miraDerechaPorDefecto;
     }
 
     public void MirarIzquierda()
     {
-        spriteRenderer.flipX = miraDerechaPorDefecto;
-        spriteRenderer2.flipX = miraDerechaPorDefecto;
+        if (spriteRenderer != null)
+            spriteRenderer.flipX = miraDerechaPorDefecto;
+
+        if (spriteRenderer2 != null)
+            spriteRenderer2.flipX = miraDerechaPorDefecto;
     }
 }

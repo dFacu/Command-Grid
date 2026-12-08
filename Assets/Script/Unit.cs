@@ -1,9 +1,6 @@
-// Unit.cs (ejemplo simple)
+// Unit.cs
 using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Timeline;
 
 public class Unit : MonoBehaviour
 {
@@ -12,12 +9,11 @@ public class Unit : MonoBehaviour
     public Element HasElement;
     public int maxHealth = 15;
     public int health;
-    public int movementRange = 1;   // cuántas celdas puede moverse por turno
+    public int movementRange = 1;   // cuÃ¡ntas celdas puede moverse por turno
 
     public GameObject marker;
 
     public bool hasMovedThisTurn;
-
 
     public Vector2Int currentCell;
 
@@ -26,13 +22,12 @@ public class Unit : MonoBehaviour
 
     public int shield = 0;
 
-
     [Header("Pasivas de Kalyar")]
     public bool hasKalyarPassive;
 
     [Header("Pasivas de Heraldo")]
     public bool hasHeraldoPassive;
-    // Control de activación por vuelta.
+    // Control de activaciÃ³n por vuelta.
     public bool heraldoPassiveUsed;
 
     [Header("Pasivas del Orquestador")]
@@ -48,16 +43,41 @@ public class Unit : MonoBehaviour
     [Header("Pasivas del Sabio")]
     public bool hasSagePassive;
 
-    private void Start()
+    private bool deathHandled;
+
+    private void Awake()
     {
         health = maxHealth;
     }
 
-    public void Initialize(PlayerResources ownerRef) {  owner = ownerRef; }
+    public void Initialize(PlayerResources ownerRef)
+    {
+        owner = ownerRef;
+    }
 
+    public void ResetTurnPassives()
+    {
+        heraldoPassiveUsed = false;
+        convergenceUsed = false;
+        resonanceAvailable = false;
+        firstResonanceElement = Element.None;
+    }
 
     public void MoveTo(Vector2Int cell)
     {
+        if (isPetrified || hasMovedThisTurn)
+            return;
+
+        if (GridControler.Instance != null)
+        {
+            TileClick destinationTile = GridControler.Instance.GetTile(cell);
+            if (destinationTile == null || !destinationTile.IsFree())
+            {
+                Debug.Log("Casilla invÃ¡lida u ocupada.");
+                return;
+            }
+        }
+
         int distance = Mathf.Abs(cell.x - currentCell.x) +
                        Mathf.Abs(cell.y - currentCell.y);
 
@@ -66,27 +86,40 @@ public class Unit : MonoBehaviour
 
         if (distance > availableMovement)
         {
-            Debug.Log("No podés moverte tan lejos.");
+            Debug.Log("No podÃ©s moverte tan lejos.");
             return;
         }
 
+        Vector2Int previousCell = currentCell;
         Vector3 pos = new Vector3(cell.x, 0.5f, cell.y);
 
         transform.position = pos;
         currentCell = cell;
         hasMovedThisTurn = true;
 
-        // Comprobar el daño de las zonas de Fuego.
+        if (GridControler.Instance != null)
+        {
+            GridControler.Instance.MoveUnitOnGrid(this, previousCell, cell);
+
+            TileClick enteredTile = GridControler.Instance.GetTile(cell);
+            if (enteredTile != null && enteredTile.hasTrap)
+            {
+                enteredTile.TriggerTrap(this);
+                if (deathHandled) return;
+            }
+        }
+
+        // Comprobar el daÃ±o de las zonas de Fuego.
         EffectZone.CheckFireMovement(this, cell);
+        if (deathHandled) return;
 
         // Comprobar la pasiva del Heraldo.
         CheckHeraldoReaction();
     }
 
-
     public void TakeDamage(int dmg)
     {
-        if (dmg <= 0)
+        if (dmg <= 0 || deathHandled)
             return;
 
         int remainingDamage = dmg;
@@ -104,22 +137,57 @@ public class Unit : MonoBehaviour
         if (health <= 0)
         {
             health = 0;
+            HandleDeath();
+        }
+    }
 
-            Debug.Log($"{gameObject.name} ha sido derrotado");
+    private void HandleDeath()
+    {
+        if (deathHandled)
+            return;
 
-            Destroy(gameObject);
+        deathHandled = true;
+
+        Debug.Log($"{gameObject.name} ha sido derrotado");
+
+        if (GridControler.Instance != null)
+        {
+            GridControler.Instance.ClearCellIfUnit(currentCell, gameObject);
+        }
+
+        if (owner != null)
+        {
+            owner.UnregisterUnit(gameObject);
+        }
+
+        if (this is Commander && TurnManager.Instance != null)
+        {
+            TurnManager.Instance.NotifyCommanderDefeated(owner);
+        }
+
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (!deathHandled && GridControler.Instance != null)
+        {
+            GridControler.Instance.ClearCellIfUnit(currentCell, gameObject);
         }
     }
 
     public bool IsInAttackRange(Unit target)
     {
-        // currentCell y target.currentCell deberían ser Vector2Int
+        if (target == null)
+            return false;
+
+        // currentCell y target.currentCell deberÃ­an ser Vector2Int
         int dist = Mathf.Abs(this.currentCell.x - target.currentCell.x) +
                    Mathf.Abs(this.currentCell.y - target.currentCell.y);
 
-        // Usamos distancia Manhattan (más común en grids)
+        // Usamos distancia Manhattan (mÃ¡s comÃºn en grids)
         return dist <= 1;
-    }   
+    }
 
     public void SetSelected(bool isSelected)
     {
@@ -147,13 +215,13 @@ public class Unit : MonoBehaviour
             petrifiedTurns = 0;
             isPetrified = false;
 
-            Debug.Log($"{name} ya no está petrificado.");
+            Debug.Log($"{name} ya no estÃ¡ petrificado.");
         }
     }
 
     public void Heal(int amount)
     {
-        if (amount <= 0)
+        if (amount <= 0 || deathHandled)
             return;
 
         health = Mathf.Min(health + amount, maxHealth);
@@ -163,12 +231,12 @@ public class Unit : MonoBehaviour
 
     public void AddShield(int amount)
     {
-        if (amount <= 0)
+        if (amount <= 0 || deathHandled)
             return;
 
         shield += amount;
 
-        Debug.Log($"{name} recibió {amount} de escudo. Escudo actual: {shield}");
+        Debug.Log($"{name} recibiÃ³ {amount} de escudo. Escudo actual: {shield}");
     }
 
     public IEnumerator ForcedMoveTo(
@@ -183,7 +251,13 @@ public class Unit : MonoBehaviour
             cell.y
         );
 
+        Vector2Int previousCell = currentCell;
         currentCell = cell;
+
+        if (GridControler.Instance != null)
+        {
+            GridControler.Instance.MoveUnitOnGrid(this, previousCell, cell);
+        }
 
         float elapsed = 0f;
 
@@ -193,7 +267,7 @@ public class Unit : MonoBehaviour
 
             float t = Mathf.Clamp01(elapsed / duration);
 
-            // Pequeño impulso vertical durante el empuje.
+            // PequeÃ±o impulso vertical durante el empuje.
             float height = Mathf.Sin(t * Mathf.PI) * 0.35f;
 
             transform.position =
@@ -205,18 +279,29 @@ public class Unit : MonoBehaviour
 
         transform.position = targetPosition;
 
+        if (GridControler.Instance != null)
+        {
+            TileClick enteredTile = GridControler.Instance.GetTile(cell);
+            if (enteredTile != null && enteredTile.hasTrap)
+            {
+                enteredTile.TriggerTrap(this);
+                if (deathHandled) yield break;
+            }
+        }
+
+        EffectZone.CheckFireMovement(this, cell);
+        if (deathHandled) yield break;
+
         CheckHeraldoReaction();
     }
 
     public void CheckHeraldoReaction()
     {
-        if (owner == null)
+        if (owner == null || deathHandled)
             return;
 
         // Buscar todas las unidades activas.
-        Unit[] allUnits = FindObjectsByType<Unit>(
-            FindObjectsSortMode.None
-        );
+        Unit[] allUnits = FindObjectsByType<Unit>();
 
         foreach (Unit heraldo in allUnits)
         {
@@ -245,9 +330,12 @@ public class Unit : MonoBehaviour
                 TakeDamage(1);
 
                 Debug.Log(
-                    $"¡Llama Reactiva! {heraldo.name} infligió " +
-                    $"1 punto de daño a {name}."
+                    $"Â¡Llama Reactiva! {heraldo.name} infligiÃ³ " +
+                    $"1 punto de daÃ±o a {name}."
                 );
+
+                if (deathHandled)
+                    return;
             }
         }
     }
@@ -290,14 +378,17 @@ public class Unit : MonoBehaviour
             firstResonanceElement = card.elements;
             resonanceAvailable = true;
 
-            owner.currentPoints = Mathf.Min(
-                owner.currentPoints + 1,
-                owner.maxPoints
-            );
+            if (owner != null)
+            {
+                owner.currentPoints = Mathf.Min(
+                    owner.currentPoints + 1,
+                    owner.maxPoints
+                );
+            }
 
             Debug.Log(
-                $"{name}: ¡Convergencia Arcana! " +
-                "El jugador obtiene 1 punto de maná."
+                $"{name}: Â¡Convergencia Arcana! " +
+                "El jugador obtiene 1 punto de manÃ¡."
             );
 
             return;
@@ -310,9 +401,8 @@ public class Unit : MonoBehaviour
             resonanceAvailable = false;
 
             Debug.Log(
-                $"{name}: ¡Resonancia Elemental consumida!"
+                $"{name}: Â¡Resonancia Elemental consumida!"
             );
         }
     }
 }
-

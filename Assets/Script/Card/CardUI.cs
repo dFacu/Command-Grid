@@ -1,12 +1,10 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-using NUnit.Framework;
-using System.Collections.Generic;
 
 public class CardUI : MonoBehaviour
 {
-    public string name;
+    public new string name;
     public CardSO cardData;
     public TextMeshProUGUI nameText;
 
@@ -35,42 +33,47 @@ public class CardUI : MonoBehaviour
     public Image imagen;
 
     public int distance;
+
     public void LoadCard(CardSO card)
     {
+        if (card == null)
+            return;
+
         cardData = card;
 
-        imagen.sprite = card.image;
+        if (imagen != null)
+            imagen.sprite = card.image;
+
         Prefab = card.prefab;
 
-        name = card.name;
-        nameText.text = card.name.ToString();
+        name = string.IsNullOrEmpty(card.cardName) ? card.name : card.cardName;
+        if (nameText != null)
+            nameText.text = name;
 
         description = card.description;
-        descriptionText.text = description.ToString();
+        if (descriptionText != null)
+            descriptionText.text = description ?? string.Empty;
 
         cost = card.cost;
-        costText.text = cost.ToString();
+        if (costText != null)
+            costText.text = cost.ToString();
 
-        value = card.value;
+        bool isHealCard = card.effectType == EffectType.Heal;
+        value = isHealCard ? 0 : card.value;
+        valueH = isHealCard ? card.value : 0;
 
-        if(value == 0)
+        if (powerPanel != null)
         {
-            powerPanel.SetActive(false);
-        }
-        else
-        {
-            powerPanel.SetActive(true);
-            valueText.text = value.ToString();
+            powerPanel.SetActive(value > 0);
+            if (value > 0 && valueText != null)
+                valueText.text = value.ToString();
         }
 
-        if (valueH == 0)
+        if (healPanel != null)
         {
-            healPanel.SetActive(false);
-        }
-        else
-        {
-            healPanel.SetActive(true);
-            valueHText.text = value.ToString();
+            healPanel.SetActive(valueH > 0);
+            if (valueH > 0 && valueHText != null)
+                valueHText.text = valueH.ToString();
         }
 
         type = card.type;
@@ -78,6 +81,4 @@ public class CardUI : MonoBehaviour
         effectType = card.effectType;
         distance = card.distance;
     }
-
-
 }

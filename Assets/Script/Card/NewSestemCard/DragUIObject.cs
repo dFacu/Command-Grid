@@ -17,6 +17,14 @@ public class DragUIObject : MonoBehaviour, IDragHandler, IPointerDownHandler //T
 
     public void OnPointerDown(PointerEventData eventData) //This is inherited from the IPointerDownHandler class referenced above
     {
+        if (TurnManager.Instance != null &&
+            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn))
+        {
+            return;
+        }
+
+        if (canvas == null)
+            return;
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas.GetComponent<RectTransform>(), eventData.position, eventData.pressEventCamera, out originalLocalPointerPosition); //Using the event system to detect what is clicked on
         originalPanelLocalPosition = rectTransform.localPosition;
@@ -24,9 +32,25 @@ public class DragUIObject : MonoBehaviour, IDragHandler, IPointerDownHandler //T
 
     public void OnDrag(PointerEventData eventData) //This is inherited from the IDragHandler class referenced above
     {
-        CardUI card = GetComponent<CardUI>();
+        if (TurnManager.Instance != null &&
+            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn))
+        {
+            return;
+        }
 
-        if (card.cost <= Manager.Instance.player.currentPoints)
+        if (canvas == null || Manager.Instance == null || Manager.Instance.player == null)
+            return;
+
+        CardUI card = GetComponent<CardUI>();
+        if (card == null)
+            return;
+
+        Unit sourceUnit = Manager.Instance.player.selectedUnit;
+        int currentCost = card.cardData != null && sourceUnit != null
+            ? sourceUnit.GetCardCost(card.cardData)
+            : card.cost;
+
+        if (currentCost <= Manager.Instance.player.currentPoints)
         {
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas.GetComponent<RectTransform>(), eventData.position, eventData.pressEventCamera, out Vector2 localPointerPosition))
             {
@@ -35,9 +59,6 @@ public class DragUIObject : MonoBehaviour, IDragHandler, IPointerDownHandler //T
                 // Adjusting the movement based on sensitivity
                 Vector3 offsetToOriginal = (localPointerPosition - originalLocalPointerPosition) * movementSensitivity;
                 rectTransform.localPosition = originalPanelLocalPosition + offsetToOriginal;
-
-                // Debug output
-                // Debug.Log($"Drag - LocalPointerPosition: {localPointerPosition}, Offset: {offsetToOriginal}, New Position: {rectTransform.localPosition}"); //Comment out this line if not debugging an issue, otherwise it will flood the console unnecessarily
             }
         }
     }

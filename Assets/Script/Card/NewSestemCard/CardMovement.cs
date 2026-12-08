@@ -1,6 +1,5 @@
 ﻿using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
 {
@@ -48,7 +47,14 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         updateCardPlayPostion();
         updatePlayPostion();
 
-        gridManager = FindObjectOfType<GridControler>();
+        gridManager = FindAnyObjectByType<GridControler>();
+    }
+
+    private bool CanInteractWithCards()
+    {
+        return TurnManager.Instance == null ||
+               (!TurnManager.Instance.IsGameOver &&
+                TurnManager.Instance.currentTurn == TurnManager.TurnState.PlayerTurn);
     }
 
     void Update()
@@ -61,6 +67,13 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (needUpdatePlayPosition)
         {
             updatePlayPostion();
+        }
+
+        if (currentState != 0 && !CanInteractWithCards())
+        {
+            teleportTarget = null;
+            TransitionToState0();
+            return;
         }
 
         switch (currentState)
@@ -87,16 +100,23 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     private void TransitionToState0()
     {
         currentState = 0;
-        
+
         rectTransform.localScale = originalScale; //Reset Scale
         rectTransform.localRotation = originalRotation; //Reset Rotation
         rectTransform.localPosition = originalPosition; //Reset Position
-        glowEffect.SetActive(false); //Disable glow effect
-        playArrow.SetActive(false); //Disable playArrow
+
+        if (glowEffect != null)
+            glowEffect.SetActive(false); //Disable glow effect
+
+        if (playArrow != null)
+            playArrow.SetActive(false); //Disable playArrow
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (!CanInteractWithCards())
+            return;
+
         if (currentState == 0)
         {
             originalPosition = rectTransform.localPosition;
@@ -117,6 +137,9 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
     public void OnPointerDown(PointerEventData eventData)
     {
+        if (!CanInteractWithCards())
+            return;
+
         if (currentState == 1)
         {
             currentState = 2;
@@ -125,6 +148,9 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
     public void OnDrag(PointerEventData eventData)
     {
+        if (!CanInteractWithCards())
+            return;
+
         if (currentState == 2)
         {
             CardUI card = GetComponent<CardUI>();
@@ -134,7 +160,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 if (Input.mousePosition.y > cardPlay.y)
                 {
                     currentState = 3;
-                    playArrow.SetActive(true);
+                    if (playArrow != null)
+                        playArrow.SetActive(true);
                     rectTransform.localPosition = Vector3.Lerp(rectTransform.position, playPosition, lerpFactor);
                 }
             }
@@ -147,10 +174,10 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
         if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
         {
-            glowEffect.SetActive(true);
+            if (glowEffect != null)
+                glowEffect.SetActive(true);
             rectTransform.localScale = originalScale * selectScale;
         }
-
     }
 
     private void HandleDragState()
@@ -181,7 +208,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 Unit target = hit.collider.GetComponentInParent<Unit>();
 
                 CardUI c = GetComponent<CardUI>();
-                CardSO card = c.cardData;
+                CardSO card = c != null ? c.cardData : null;
 
                 if (card != null && card.effectType == EffectType.Teleport)
                 {
@@ -211,6 +238,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                     if (Manager.Instance.player.currentPoints < finalCost)
                     {
                         Debug.Log("No tenés suficientes puntos para jugar esta carta.");
+                        TransitionToState0();
                         return;
                     }
 
@@ -225,46 +253,33 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
                     if (ejecutada)
                     {
-                        // Pagar el coste calculado.
-                        Manager.Instance.player.SpendPoints(finalCost);
-
-                        if (sourceUnit != null)
-                        {
-                            sourceUnit.RegisterElementalCard(card);
-
-                            EffectZone.RegisterNexusCardUse(sourceUnit, card);
-                        }
-
-                        HandManager handManager = FindAnyObjectByType<HandManager>();
-
-                        handManager.cardsInHand.Remove(gameObject);
-                        handManager.UpdateHandVisuals();
-
-                        Destroy(gameObject);
-
-                        Debug.Log(
-                            $"Carta ejecutada correctamente. Coste pagado: {finalCost}"
-                        );
+                        CompletePlayedCard(card, sourceUnit, finalCost);
+                        return;
                     }
-                } 
-                
+                }
             }
 
             TransitionToState0();
         }
 
-
-
         if (Input.mousePosition.y < cardPlay.y)
         {
             currentState = 2;
-            playArrow.SetActive(false);
+            if (playArrow != null)
+                playArrow.SetActive(false);
         }
     }
 
-
     private void HandleTeleportDestinationState()
     {
+        // Permitir cancelar el teletransporte con clic derecho o Escape.
+        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+        {
+            teleportTarget = null;
+            TransitionToState0();
+            return;
+        }
+
         // Esperar a que el jugador termine de seleccionar una casilla.
         if (!Input.GetMouseButtonUp(0))
             return;
@@ -284,18 +299,24 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         }
 
         CardUI cardUI = GetComponent<CardUI>();
-        CardSO card = cardUI.cardData;
+        CardSO card = cardUI != null ? cardUI.cardData : null;
 
         Unit sourceUnit = Manager.Instance.player.selectedUnit;
 
         if (card == null || teleportTarget == null || sourceUnit == null)
+        {
+            teleportTarget = null;
+            TransitionToState0();
             return;
+        }
 
         int finalCost = sourceUnit.GetCardCost(card);
 
         if (Manager.Instance.player.currentPoints < finalCost)
         {
             Debug.Log("No tenés suficientes puntos para jugar esta carta.");
+            teleportTarget = null;
+            TransitionToState0();
             return;
         }
 
@@ -310,28 +331,41 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
         if (ejecutada)
         {
-            Manager.Instance.player.SpendPoints(finalCost);
-
-            sourceUnit.RegisterElementalCard(card);
-            EffectZone.RegisterNexusCardUse(sourceUnit, card);
-
-            HandManager handManager = FindAnyObjectByType<HandManager>();
-
-            handManager.cardsInHand.Remove(gameObject);
-            handManager.UpdateHandVisuals();
-
-            Debug.Log(
-                $"Distorsión Espacial ejecutada. Coste pagado: {finalCost}"
-            );
-
             teleportTarget = null;
-
-            Destroy(gameObject);
+            CompletePlayedCard(card, sourceUnit, finalCost);
         }
         else
         {
             Debug.Log("No se pudo teletransportar. Seleccioná otro destino.");
         }
+    }
+
+    private void CompletePlayedCard(CardSO card, Unit sourceUnit, int finalCost)
+    {
+        Manager.Instance.player.SpendPoints(finalCost);
+
+        if (sourceUnit != null)
+        {
+            sourceUnit.RegisterElementalCard(card);
+            EffectZone.RegisterNexusCardUse(sourceUnit, card);
+        }
+
+        DiscardManager discardManager = FindAnyObjectByType<DiscardManager>();
+        if (discardManager != null)
+        {
+            discardManager.AddToDiscard(card);
+        }
+
+        HandManager handManager = FindAnyObjectByType<HandManager>();
+        if (handManager != null)
+        {
+            handManager.cardsInHand.Remove(gameObject);
+            handManager.UpdateHandVisuals();
+        }
+
+        Debug.Log($"Carta ejecutada correctamente. Coste pagado: {finalCost}");
+
+        Destroy(gameObject);
     }
 
     private void updateCardPlayPostion()
@@ -358,7 +392,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
     private int GetCurrentCardCost(CardUI card)
     {
-        if (card == null || card.cardData == null)
+        if (card == null || card.cardData == null || Manager.Instance == null || Manager.Instance.player == null)
             return 0;
 
         Unit sourceUnit = Manager.Instance.player.selectedUnit;
@@ -367,6 +401,4 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             ? sourceUnit.GetCardCost(card.cardData)
             : card.cardData.cost;
     }
-
-
 }

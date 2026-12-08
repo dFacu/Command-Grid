@@ -1,8 +1,7 @@
-using UnityEngine;
 using System.Collections.Generic;
-using TMPro;
-using UnityEditor.Playables;
 using SinuousProductions;
+using TMPro;
+using UnityEngine;
 using Utility = SinuousProductions.Utility;
 
 public class DrawPileManager : MonoBehaviour
@@ -10,16 +9,17 @@ public class DrawPileManager : MonoBehaviour
     public List<CardSO> drawPile = new List<CardSO>();
 
     public int startingHandSize = 6;
-
-    private int currentIndex = 0;
     public int maxHandSize;
     public int currentHandSize;
+
     private HandManager handManager;
     private DiscardManager discardManager;
     public TextMeshProUGUI drawPileCounter;
+
     void Start()
     {
-        handManager = FindObjectOfType<HandManager>();
+        handManager = FindAnyObjectByType<HandManager>();
+        discardManager = FindAnyObjectByType<DiscardManager>();
     }
 
     void Update()
@@ -34,7 +34,8 @@ public class DrawPileManager : MonoBehaviour
     {
         drawPile.Clear();
 
-        drawPile.AddRange(cardsToAdd);
+        if (cardsToAdd != null)
+            drawPile.AddRange(cardsToAdd);
 
         drawPile.RemoveAll(card => card == null);
 
@@ -48,13 +49,32 @@ public class DrawPileManager : MonoBehaviour
     public void BattleSetup(int numberOfCardsToDraw, int setMaxHandSize)
     {
         maxHandSize = setMaxHandSize;
+        if (handManager == null)
+            handManager = FindAnyObjectByType<HandManager>();
+
         for (int i = 0; i < numberOfCardsToDraw; i++)
         {
             DrawCard(handManager);
         }
     }
-    public void DrawCard(HandManager handManager)
+
+    public void DrawCard(HandManager targetHandManager)
     {
+        if (TurnManager.Instance != null)
+        {
+            if (TurnManager.Instance.IsGameOver ||
+                TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn)
+            {
+                return;
+            }
+        }
+
+        if (targetHandManager == null)
+            targetHandManager = handManager != null ? handManager : FindAnyObjectByType<HandManager>();
+
+        if (targetHandManager == null)
+            return;
+
         if (drawPile.Count == 0)
         {
             RefillDeckFromDiscard();
@@ -63,18 +83,18 @@ public class DrawPileManager : MonoBehaviour
         if (drawPile.Count == 0)
             return;
 
-        currentHandSize = handManager.cardsInHand.Count;
+        currentHandSize = targetHandManager.cardsInHand.Count;
 
         if (currentHandSize >= maxHandSize)
             return;
 
         CardSO nextCard = drawPile[0];
 
-        handManager.AddCardToHand(nextCard);
+        targetHandManager.AddCardToHand(nextCard);
 
         drawPile.RemoveAt(0);
 
-        currentHandSize = handManager.cardsInHand.Count;
+        currentHandSize = targetHandManager.cardsInHand.Count;
 
         UpdateDrawPileCount();
     }
@@ -82,12 +102,26 @@ public class DrawPileManager : MonoBehaviour
     private void RefillDeckFromDiscard()
     {
         if (discardManager == null)
-        {
-            discardManager = FindObjectOfType<DiscardManager>();
-        }
+            discardManager = FindAnyObjectByType<DiscardManager>();
+
+        if (discardManager == null)
+            return;
+
+        List<CardSO> recycled = discardManager.PullAllFromDiscard();
+        if (recycled == null || recycled.Count == 0)
+            return;
+
+        drawPile.AddRange(recycled);
+        drawPile.RemoveAll(card => card == null);
+        Utility.Shuffle(drawPile);
+        UpdateDrawPileCount();
+
+        Debug.Log($"Mazo reabastecido desde el descarte: {drawPile.Count} cartas.");
     }
+
     private void UpdateDrawPileCount()
     {
-        drawPileCounter.text = drawPile.Count.ToString();
+        if (drawPileCounter != null)
+            drawPileCounter.text = drawPile.Count.ToString();
     }
 }
