@@ -353,9 +353,10 @@ public class Unit : MonoBehaviour
 
         int finalCost = card.cost;
 
-        // Pasiva del Orquestador.
+        // Pasiva del Orquestador (solo aplica a cartas con elemento específico).
         if (hasOrquestadorPassive &&
             card.elements != Element.All &&
+            card.elements != Element.None &&
             resonanceAvailable &&
             card.elements != firstResonanceElement)
         {
@@ -366,6 +367,22 @@ public class Unit : MonoBehaviour
         finalCost -= EffectZone.GetNexusDiscount(this, card);
 
         return Mathf.Max(0, finalCost);
+    }
+
+    public bool CanUseCardElement(CardSO card)
+    {
+        if (card == null)
+            return false;
+
+        // Las cartas neutrales (None) pueden ser utilizadas por cualquier unidad.
+        if (card.elements == Element.None)
+            return true;
+
+        // Las unidades All (Comandantes, Orquestador) pueden usar cualquier carta.
+        if (HasElement == Element.All)
+            return true;
+
+        return HasElement == card.elements;
     }
 
     private string CleanUnitName()
@@ -385,8 +402,8 @@ public class Unit : MonoBehaviour
         if (!hasOrquestadorPassive || card == null)
             return;
 
-        // Las cartas All no participan de las pasivas.
-        if (card.elements == Element.All)
+        // Las cartas neutrales (None) y All no participan de las pasivas elementales.
+        if (card.elements == Element.All || card.elements == Element.None)
             return;
 
         // Primera carta elemental de esta vuelta.

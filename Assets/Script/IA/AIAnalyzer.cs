@@ -35,9 +35,8 @@ public class AIAnalyzer
             if (ally.owner != aiOwner)
                 continue;
 
-            // Comprobar compatibilidad elemental.
-            if (ally.HasElement != Element.All &&
-                ally.HasElement != card.elements)
+            // Comprobar compatibilidad elemental (incluye cartas neutrales Element.None).
+            if (!ally.CanUseCardElement(card))
                 continue;
 
             foreach (GameObject enemyObject in playerOwner.units)
@@ -117,6 +116,9 @@ public class AIAnalyzer
             Unit source = sourceObject.GetComponent<Unit>();
 
             if (source == null || source.isPetrified)
+                continue;
+
+            if (!source.CanUseCardElement(card))
                 continue;
 
             foreach (GameObject targetObject in aiOwner.units)
@@ -199,8 +201,7 @@ public class AIAnalyzer
                 continue;
 
             // Comprobar compatibilidad elemental.
-            if (source.HasElement != Element.All &&
-                source.HasElement != card.elements)
+            if (!source.CanUseCardElement(card))
                 continue;
 
             foreach (GameObject targetObject in aiOwner.units)
@@ -320,8 +321,7 @@ public class AIAnalyzer
                 continue;
 
             // Compatibilidad elemental.
-            if (source.HasElement != Element.All &&
-                source.HasElement != card.elements)
+            if (!source.CanUseCardElement(card))
                 continue;
 
             // Analizar todas las casillas del tablero como centro del área.
@@ -458,6 +458,9 @@ public class AIAnalyzer
                 TileClick tile = grid.GetTile(new Vector2Int(x, y));
 
                 if (tile == null || !tile.IsFree() || tile.hasTrap)
+                    continue;
+
+                if (!grid.CanSpawnUnitAt(tile.cellCoords, aiOwner))
                     continue;
 
                 Vector2Int candidateCell = tile.cellCoords;
@@ -656,8 +659,7 @@ public class AIAnalyzer
             if (source == null || source.isPetrified)
                 continue;
 
-            if (source.HasElement != Element.All &&
-                source.HasElement != card.elements)
+            if (!source.CanUseCardElement(card))
                 continue;
 
             // Recorremos todas las casillas del tablero.
@@ -699,19 +701,41 @@ public class AIAnalyzer
                         if (dx > radius || dy > radius)
                             continue;
 
-                        // La zona beneficia al elemento favorecido.
+                        // La zona beneficia al elemento favorecido o a todos (Nexus).
                         if (card.effectForFavoredElement == ZoneEffectType.AttackBonus &&
                             ally.HasElement == card.favoredElement)
                         {
                             score += 40;
                             alliesBenefited++;
                         }
+                        else if (card.effectForFavoredElement == ZoneEffectType.Heal &&
+                                 ally.HasElement == card.favoredElement)
+                        {
+                            score += ally.health < ally.maxHealth ? 40 : 15;
+                            alliesBenefited++;
+                        }
+                        else if (card.effectForFavoredElement == ZoneEffectType.Shield &&
+                                 ally.HasElement == card.favoredElement)
+                        {
+                            score += 35;
+                            alliesBenefited++;
+                        }
+                        else if (card.effectForFavoredElement == ZoneEffectType.ManaDiscount)
+                        {
+                            score += 35;
+                            alliesBenefited++;
+                        }
 
-                        // La zona perjudica el movimiento de los demás elementos.
+                        // La zona perjudica a los demás elementos si el aliado no es del elemento favorecido.
                         if (card.effectForOtherElements == ZoneEffectType.ReduceMovement &&
                             ally.HasElement != card.favoredElement)
                         {
                             score -= 25;
+                        }
+                        else if (card.effectForOtherElements == ZoneEffectType.DamageOnMove &&
+                                 ally.HasElement != card.favoredElement)
+                        {
+                            score -= 20;
                         }
                     }
 
@@ -732,15 +756,18 @@ public class AIAnalyzer
                         if (dx > radius || dy > radius)
                             continue;
 
-                        // Evitamos beneficiar a los enemigos.
-                        if (card.effectForFavoredElement == ZoneEffectType.AttackBonus &&
+                        // Evitamos beneficiar a los enemigos (el Nexus solo beneficia a su dueño).
+                        if ((card.effectForFavoredElement == ZoneEffectType.AttackBonus ||
+                             card.effectForFavoredElement == ZoneEffectType.Heal ||
+                             card.effectForFavoredElement == ZoneEffectType.Shield) &&
                             enemy.HasElement == card.favoredElement)
                         {
                             score -= 40;
                         }
 
-                        // Reducir el movimiento enemigo es beneficioso.
-                        if (card.effectForOtherElements == ZoneEffectType.ReduceMovement &&
+                        // Penalizar el movimiento o dañar al moverse al enemigo es beneficioso.
+                        if ((card.effectForOtherElements == ZoneEffectType.ReduceMovement ||
+                             card.effectForOtherElements == ZoneEffectType.DamageOnMove) &&
                             enemy.HasElement != card.favoredElement)
                         {
                             score += 35;

@@ -1,0 +1,221 @@
+================================================================================
+              COMMAND GRID — DIAGNÓSTICO Y HOJA DE RUTA A LA DEMO
+================================================================================
+Fecha de análisis: Diciembre 2026
+Motor: Unity 6 (6000.4.5f1 - URP) | Compilación actual: 0 errores, 0 warnings
+
+--------------------------------------------------------------------------------
+1. RESUMEN HONESTO: ¿QUÉ TAN LEJOS ESTÁ REALMENTE LA DEMO?
+--------------------------------------------------------------------------------
+¡Mucho más cerca de lo que parece a simple vista!
+
+Lo más difícil y largo de programar en un táctico de cartas por turnos YA ESTÁ
+HECHO y funcionando:
+  [OK] Tablero lógico 8x5, ocupación de casillas, distancias y áreas (AoE).
+  [OK] Turnos jugador/IA, reloj de 30s, maná progresivo y fin de partida.
+  [OK] Ciclo completo de mazo: mano en abanico, robo por turno, descarte y
+       reciclado automático cuando se acaba el mazo.
+  [OK] 26 cartas creadas y 10 efectos programados (invocación, daño directo,
+       daño en área, curación, escudo, petrificación, trampas, zonas de terreno,
+       empuje en cadena y teletransporte en dos pasos).
+  [OK] 4 pasivas únicas de personajes (Kalyar, Heraldo, Orquestador, Sabio).
+  [OK] Barras de vida/escudo sobre las unidades y registro Battle Log en UI.
+  [OK] IA rival funcional (mueve unidades y puntúa jugadas con AIAnalyzer).
+
+¿Por qué hoy "a los ojos" se siente lejana?
+Porque todo ese trabajo es lógica interna, mientras que faltan las 3 capas que
+el ojo y el oído perciben primero:
+  1) Sonido y movimiento suave (hoy hay 0 archivos de audio y el movimiento
+     normal salta de casilla instantáneamente).
+  2) Feedback visual cuando el jugador intenta usar una carta (hoy si falta
+     seleccionar unidad o no da el alcance, solo sale en Debug.Log).
+  3) La "cáscara" de juego (Menú de inicio, Pausa, Pantalla de Victoria/Derrota
+     con botón "Reintentar" y una guía corta de "Cómo jugar").
+
+Abajo tenés la lista exacta y ordenada por prioridad para convertir lo que ya
+tenés en una versión DEMO cerrada y presentable.
+
+
+================================================================================
+FASE 1 — CORRECCIONES JUGABLES Y DATOS DE CARTAS (PRIORIDAD CRÍTICA / RÁPIDO)
+Objetivo: Que todas las cartas del mazo de demo funcionen según sus reglas.
+================================================================================
+
+[OK] 1.1 Revisar el campo "Elements" en las cartas y soporte de Cartas Neutrales
+    - HECHO EN CÓDIGO: Cualquier unidad (y también la IA) ahora puede lanzar
+      cartas con Element.None (neutrales) mediante Unit.CanUseCardElement().
+      Además, las cartas neutrales no consumen por error la pasiva elemental
+      del Orquestador.
+    - Pendiente opcional en Inspector: revisar qué cartas querés dejar como
+      Neutrales (None) y a cuáles querés darles elemento propio (ej. Furia
+      detonante -> Fire, Hidroexplosión -> Water, Era de piedra -> Earth).
+
+[OK] 1.2 Completar datos faltantes en 2 cartas de Zona
+    - VERIFICADO EN UNITY EDITOR Y GUARDADO EN DISCO:
+      * "Dominio de las Cenizas": elements=Fire, value=2, distance=4,
+        duration=2, areaShape=Square, areaSize=3, AttackBonus (Fire) y
+        DamageOnMove (otros).
+      * "Bastión Ancestral": elements=Earth, value=2, distance=4, duration=2,
+        areaShape=Square, areaSize=3, Shield (Earth) y ReduceMovement (otros).
+    - HECHO EN CÓDIGO: EffectZone.cs también reconoce favoredElement para
+      Fuego/Agua/Tierra y AIAnalyzer.cs evalúa las 4 zonas completas.
+
+[OK] 1.3 Filtrar cartas que la IA todavía no sabe ejecutar (IAEnemy.cs)
+    - HECHO EN CÓDIGO: IAEnemy.CanPlayCard y EvaluateCard ahora ignoran
+      efectos sin selector táctico (Trap, Knockback, Teleport, Buff, Debuff) y
+      PlayTurnRoutine descarta intentos fallidos sin cortar el resto del turno.
+
+[OK] 1.4 Definir regla de casillas válidas para Invocar Unidades
+    - HECHO EN CÓDIGO (GridControler.CanSpawnUnitAt): Tanto el jugador como la
+      IA pueden invocar unidades en sus 2 columnas base (x = 0..1 para Jugador,
+      x = 6..7 para IA) O en las 8 casillas libres alrededor de su Comandante
+      (configurable en Inspector: baseSpawnColumns y commanderSpawnRadius).
+
+[OK] 1.5 Visibilidad en tablero de Zonas (y nota sobre Trampas)
+    - Zonas: Se mantiene el diseño visual mediante los prefabs de efectos (VFX)
+      sin pintar las casillas por encima.
+    - Trampas: Pospuesto para cuando se retome su diseño definitivo.
+
+[~] 1.6 Curar mazo de Demo y ampliar variedad de cartas
+    - Se dejan fuera prefabs incompletos ("Mago Oscuro", "Orgullo Del Guerrero").
+    - Próximo paso creativo: sumar algunas cartas nuevas usando los efectos ya
+      programados para equilibrar los elementos con menos opciones.
+
+
+================================================================================
+FASE 2 — CLARIDAD VISUAL Y UX EN COMBATE (IMPRESCINDIBLE PARA QUE SE ENTIENDA)
+Objetivo: Que un jugador nuevo entienda qué puede hacer sin mirar la consola.
+================================================================================
+
+[ ] 2.1 Mensajes breves en pantalla cuando una acción no se puede hacer
+    - Hoy todos los avisos usan Debug.Log() (invisible fuera del Editor).
+    - Agregar un aviso flotante en la UI (1.5 seg) para los errores típicos:
+      * "Seleccioná primero una unidad aliada para lanzar esta carta"
+      * "Objetivo fuera de alcance"
+      * "Esta unidad no domina ese elemento"
+      * "Esta unidad ya se movió este turno" / "Unidad petrificada"
+      * "Puntos de comando insuficientes"
+
+[ ] 2.2 Resaltar alcance y área en el tablero al arrastrar una carta
+    - Al arrastrar una carta hacia el tablero (Estado 3 de CardMovement.cs):
+      * Pintar las casillas válidas dentro del alcance (card.distance desde la
+        unidad seleccionada, o las columnas válidas si es invocación).
+      * Mostrar la silueta del área de efecto (Single, Cross, Square, Circle)
+        sobre las casillas donde apunta el mouse.
+
+[ ] 2.3 Mostrar claramente el estado de cada unidad en el tablero
+    - Ícono o color del Elemento de cada unidad en su barra flotante
+      (UnitWorldHUD) para saber quién puede lanzar Fuego, Agua, Tierra o Todo.
+    - Indicador visual cuando una unidad está Petrificada (tono gris/piedra o
+      ícono con turnos restantes) y cuando ya gastó su movimiento del turno.
+    - Diferenciar visualmente mejor unidades aliadas vs. enemigas (además del
+      color verde/rojo de la barra de vida, ej. base/aro bajo los pies).
+
+[ ] 2.4 Reflejar descuentos y disponibilidad en las cartas de la mano (CardUI)
+    - Actualizar el número de coste de la carta en mano si la unidad
+      seleccionada tiene descuento activo (Orquestador / Nexus), pintándolo en
+      verde cuando cuesta menos.
+    - Atenuar o apagar el brillo (glow) si la unidad seleccionada no cumple el
+      elemento requerido para esa carta.
+
+[ ] 2.5 Mostrar en pantalla qué carta acaba de jugar la IA
+    - Cuando la IA lanza una carta, mostrar su CardUI durante ~1 segundo en un
+      costado de la pantalla antes del impacto, para que el jugador entienda
+      qué acaba de pasar sin tener que leer el Battle Log.
+
+[ ] 2.6 Panel de inspección rápida (Tooltip de Unidad / Zona)
+    - Al pasar el mouse o hacer clic derecho sobre una unidad o zona del
+      tablero, mostrar un recuadro chico con su nombre, elemento y su habilidad
+      pasiva (ej. qué hacen Kalyar, el Sabio o una zona activa).
+
+
+================================================================================
+FASE 3 — "CÁSCARA" DEL JUEGO / GAME SHELL (LO QUE CONVIERTE ESCENA EN DEMO)
+Objetivo: Poder abrir el juego, aprender lo básico, ganar/perder y reintentar.
+================================================================================
+
+[ ] 3.1 Pantalla de Inicio / Menú Principal
+    - Evitar que el juego arranque directo corriendo el reloj del turno 1.
+    - Crear pantalla inicial (puede ser otra escena o un panel sobre el tablero
+      de fondo) con:
+      * Título / Logo de COMMAND GRID
+      * Botón "Jugar Demo"
+      * Botón "Cómo Jugar"
+      * Botón "Opciones" (sliders de volumen Música y Efectos)
+      * Botón "Salir"
+
+[ ] 3.2 Pantalla de Victoria / Derrota con reinicio de partida
+    - Hoy al morir un Comandante solo cambia un texto a "¡Victoria!" o
+      "Derrota..." y no hay cómo seguir jugando sin cerrar el programa.
+    - Mostrar un panel central de fin de partida con:
+      * Cartel claro de VICTORIA o DERROTA (y resumen simple: turnos jugados).
+      * Botón "Jugar de Nuevo" (recargar escena asegurando limpiar listas/estados).
+      * Botón "Volver al Menú".
+
+[ ] 3.3 Menú de Pausa (Tecla Escape + botón en esquina)
+    - Pausar el reloj de turno y permitir: Continuar, Reiniciar Partida,
+      Ver "Cómo Jugar", Ajustar Volumen y Salir al Menú.
+
+[ ] 3.4 Guía corta "Cómo Jugar" (3 o 4 diapositivas visuales dentro del juego)
+    - Explicar con capturas o íconos simples las 4 reglas base:
+      1. Objetivo: Derrotar al Comandante rival antes de que caiga el tuyo.
+      2. Movimiento: Clic en unidad aliada -> clic en casilla verde (1 vez/turno).
+      3. Cartas: Seleccioná quién lanza la carta y arrastrala al objetivo
+         respetando elemento, alcance y Puntos de Comando (maná).
+      4. Zonas y Pasivas: Las casillas alteradas y cada aliado tienen efectos
+         elementales únicos.
+
+
+================================================================================
+FASE 4 — AUDIO, "GAME FEEL" Y BUILD FINAL (EL SALTO DE CALIDAD PERCIBIDA)
+Objetivo: Que cada clic, golpe y carta se sienta vivo.
+================================================================================
+
+[ ] 4.1 Sonido y Música (¡Hoy hay 0 archivos de audio en el proyecto!)
+    - Poner sonido es el cambio N°1 que te va a hacer sentir que ya tenés un
+      juego real. Con 10 sonidos alcanza para toda la demo:
+      * 1 tema musical para Menú/Batalla (en loop).
+      * 2 fanfarrias cortas: Victoria y Derrota.
+      * SFX de Cartas/UI: pasar mouse por carta, robar carta, jugar carta,
+        error/acción inválida, botón "Fin de Turno", alerta últimos 5 segundos.
+      * SFX de Combate: mover unidad, impacto de daño, curación/escudo,
+        invocación y muerte de unidad.
+    - Conectar todo a un AudioMixer simple (Master -> Music, SFX).
+
+[ ] 4.2 Movimiento suave y feedback de golpe ("Juice")
+    - Deslizar suavemente las unidades al caminar en Unit.MoveTo() durante
+      ~0.18s (igual que ya hacés en ForcedMoveTo con corrutina), en vez de
+      teletransportarlas de golpe.
+    - Al recibir daño o curación: pequeño parpadeo de color en el sprite
+      (rojo/blanco), leve sacudida y texto flotante ("-4", "+3", "+2 Escudo").
+    - Breve animación o partícula de desaparición al morir una unidad en vez de
+      que desaparezca en 1 frame con Destroy().
+    - Pequeño impulso hacia adelante ("lunge") del sprite de la unidad que
+      lanza un ataque, ya que los Animator actuales solo tienen estado Idle.
+
+[ ] 4.3 Completar efectos de partículas faltantes en cartas
+    - Ya tenés paquetes excelentes importados en Assets (Cartoon FX Remaster,
+      Status and Auras FREE, NamuFX WATER).
+    - Asignar un particlePrefab de esos paquetes a las cartas que hoy lo tienen
+      vacío: "Látigo de Agua", "Distorsión Espacial", las 4 invocaciones y las
+      apariciones de zonas/trampas.
+
+[ ] 4.4 Empaquetado y prueba del ejecutable (.exe)
+    - Verificar que solo las escenas del juego estén en Build Settings (sin
+      escenas Demo de paquetes externos).
+    - Configurar en Project Settings -> Player: nombre "Command Grid Demo",
+      ícono, resolución por defecto (1920x1080) y Canvas Scaler adaptable.
+    - Generar build Standalone de Windows y jugar 3 partidas completas fuera de
+      Unity (ganando, perdiendo y reiniciando).
+
+================================================================================
+ORDEN RECOMENDADO PARA NO ABRUMARSE (PLAN EN 4 PASOS CORTOS)
+================================================================================
+  Paso 1 -> Cerrar Fase 3.2 + Fase 1 (poder reiniciar partida y que las 20
+            cartas de la demo tengan bien sus elementos y datos).
+  Paso 2 -> Cerrar Fase 2.1 y 2.2 (mensajes de aviso en pantalla y pintar el
+            alcance en el tablero al arrastrar una carta).
+  Paso 3 -> Cerrar Fase 3.1, 3.3 y 3.4 (Menú de inicio, Pausa y "Cómo jugar").
+  Paso 4 -> Cerrar Fase 4 (10 sonidos + movimiento suave + textos flotantes de
+            daño + exportar .exe).
+================================================================================

@@ -327,14 +327,14 @@ public class EffectZone : MonoBehaviour
 
             int zoneMovement = availableMovement;
 
-            // Ondas Resonantes: reduce el movimiento a la mitad.
-            if (zone.cardData.elements == Element.Water)
+            // Ondas Resonantes (Agua): reduce el movimiento a la mitad.
+            if (zone.cardData.elements == Element.Water || zone.cardData.favoredElement == Element.Water)
             {
                 zoneMovement = Mathf.FloorToInt(unit.movementRange * 0.5f);
             }
 
-            // Bastión Ancestral: reduce el movimiento en 1.
-            else if (zone.cardData.elements == Element.Earth)
+            // Bastión Ancestral (Tierra): reduce el movimiento en 1.
+            else if (zone.cardData.elements == Element.Earth || zone.cardData.favoredElement == Element.Earth)
             {
                 zoneMovement = Mathf.Max(0, unit.movementRange - 1);
             }
@@ -359,7 +359,7 @@ public class EffectZone : MonoBehaviour
             if (zone == null || zone.cardData == null)
                 continue;
 
-            if (zone.cardData.elements != Element.Fire)
+            if (zone.cardData.elements != Element.Fire && zone.cardData.favoredElement != Element.Fire)
                 continue;
 
             if (zone.cardData.effectForOtherElements != ZoneEffectType.DamageOnMove)

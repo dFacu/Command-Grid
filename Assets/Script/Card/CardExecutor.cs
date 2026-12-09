@@ -57,6 +57,12 @@ public class CardExecutor : MonoBehaviour
         if (GridControler.Instance == null)
             return false;
 
+        if (!GridControler.Instance.CanSpawnUnitAt(tile.cellCoords, owner))
+        {
+            Debug.Log("Solo podés invocar unidades en tu zona base o alrededor de tu Comandante.");
+            return false;
+        }
+
         bool creada = GridControler.Instance.AddObjectToGrid(card.prefab, tile.cellCoords, owner);
 
         if (!creada)
@@ -132,8 +138,8 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        // Comprobar que el elemento de la unidad permita usar la carta.
-        if (sourceUnit.HasElement != card.elements && sourceUnit.HasElement != Element.All)
+        // Comprobar que el elemento de la unidad permita usar la carta (None = neutral).
+        if (!sourceUnit.CanUseCardElement(card))
         {
             Debug.Log(
                 $"{sourceUnit.name} no puede usar {card.cardName}. " +
@@ -204,6 +210,15 @@ public class CardExecutor : MonoBehaviour
         if (sourceUnit.isPetrified)
         {
             Debug.Log("Una unidad petrificada no puede usar cartas.");
+            return false;
+        }
+
+        if (!sourceUnit.CanUseCardElement(card))
+        {
+            Debug.Log(
+                $"{sourceUnit.name} no puede usar {card.cardName}. " +
+                $"Elemento requerido: {card.elements}."
+            );
             return false;
         }
 
@@ -284,6 +299,12 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
+        if (!sourceUnit.CanUseCardElement(card))
+        {
+            Debug.Log("Esta unidad no puede utilizar esa trampa.");
+            return false;
+        }
+
         // Comprobar el alcance desde la unidad seleccionada.
         float distance = Vector2.Distance(
             sourceUnit.currentCell,
@@ -335,7 +356,7 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        if (sourceUnit.HasElement != card.elements && sourceUnit.HasElement != Element.All)
+        if (!sourceUnit.CanUseCardElement(card))
         {
             Debug.Log("Esta unidad no puede utilizar esa carta.");
             return false;
@@ -406,8 +427,7 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        if (sourceUnit.HasElement != card.elements &&
-            sourceUnit.HasElement != Element.All)
+        if (!sourceUnit.CanUseCardElement(card))
         {
             Debug.Log("Esta unidad no puede utilizar esa carta.");
             return false;
@@ -482,9 +502,8 @@ public class CardExecutor : MonoBehaviour
             target.owner.ownerType != owner.ownerType)
             return false;
 
-        // Validar elemento de quien lanza la carta.
-        if (sourceUnit.HasElement != card.elements &&
-            sourceUnit.HasElement != Element.All)
+        // Validar elemento de quien lanza la carta (None = neutral).
+        if (!sourceUnit.CanUseCardElement(card))
             return false;
 
         // Validar alcance.
@@ -544,8 +563,7 @@ public class CardExecutor : MonoBehaviour
         if (sourceUnit.isPetrified)
             return false;
 
-        if (sourceUnit.HasElement != card.elements &&
-            sourceUnit.HasElement != Element.All)
+        if (!sourceUnit.CanUseCardElement(card))
             return false;
 
         float distance = Vector2.Distance(
@@ -819,10 +837,10 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        // Validar elemento.
-        if (sourceUnit.HasElement != Element.All)
+        // Validar elemento (ej. Distorsión Espacial requiere All; cartas None serían neutrales).
+        if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log("Solo una unidad All puede utilizar Distorsión Espacial.");
+            Debug.Log($"{sourceUnit.name} no cumple el elemento requerido ({card.elements}) para usar {card.cardName}.");
             return false;
         }
 

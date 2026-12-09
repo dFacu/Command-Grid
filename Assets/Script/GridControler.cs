@@ -10,6 +10,13 @@ public class GridControler : MonoBehaviour
     public int width = 8;
     public int height = 5;
 
+    [Header("Reglas de Invocación")]
+    [Tooltip("Cantidad de columnas iniciales del lado de cada jugador donde siempre se puede invocar.")]
+    public int baseSpawnColumns = 2;
+
+    [Tooltip("Radio en casillas alrededor del Comandante propio (incluye diagonales) donde también se puede invocar.")]
+    public int commanderSpawnRadius = 1;
+
     public List<GameObject> gridObject = new List<GameObject>();
 
     public GameObject[,] gridCells;
@@ -62,6 +69,42 @@ public class GridControler : MonoBehaviour
 
         GameObject tileObj = gridCells[cell.x, cell.y];
         return tileObj != null ? tileObj.GetComponent<TileClick>() : null;
+    }
+
+    public bool CanSpawnUnitAt(Vector2Int cell, PlayerResources owner)
+    {
+        if (owner == null || !IsValidCell(cell))
+            return false;
+
+        TileClick targetTile = GetTile(cell);
+        if (targetTile == null || !targetTile.IsFree())
+            return false;
+
+        // 1. Zona Base de despliegue de cada jugador (columnas iniciales de su lado).
+        if (baseSpawnColumns > 0)
+        {
+            if (owner.ownerType == Owner.Player && cell.x < baseSpawnColumns)
+                return true;
+
+            if (owner.ownerType == Owner.AI && cell.x >= width - baseSpawnColumns)
+                return true;
+        }
+
+        // 2. Radio de mando alrededor del Comandante propio (permite reforzar el frente si el Comandante avanza).
+        if (commanderSpawnRadius > 0)
+        {
+            Unit commander = owner.GetCommanderUnit();
+            if (commander != null && commander is Commander)
+            {
+                int dx = Mathf.Abs(cell.x - commander.currentCell.x);
+                int dy = Mathf.Abs(cell.y - commander.currentCell.y);
+
+                if (Mathf.Max(dx, dy) <= commanderSpawnRadius)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     public bool AddObjectToGrid(GameObject obj, Vector2Int gridPosition, PlayerResources owner)

@@ -20,7 +20,7 @@ MonoBehaviour:
     escudo al finalizar su turno dentro de la zona.\n\nUnidades de otros elementos:
     Reducen sus movimientos en 1 mientras est\xE9n dentro de ella."
   effectType: 7
-  elements: 1
+  elements: 5
   targetElement: 0
   value: 2
   distance: 4

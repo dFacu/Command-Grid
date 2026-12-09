@@ -332,15 +332,16 @@ public class IAEnemy : MonoBehaviour
         yield return StartCoroutine(MoveUnitsRoutine());
 
         // Después comenzar a jugar cartas.
-        bool playedSomething = true;
+        HashSet<CardSO> failedCardsThisTurn = new HashSet<CardSO>();
+        bool keepTrying = true;
         int safety = 0;
 
-        while (playedSomething && safety < 10)
+        while (keepTrying && safety < 10)
         {
             if (TurnManager.Instance != null && TurnManager.Instance.IsGameOver)
                 yield break;
 
-            playedSomething = false;
+            keepTrying = false;
             CardSO best = null;
             int bestScore = int.MinValue;
 
@@ -348,7 +349,12 @@ public class IAEnemy : MonoBehaviour
 
             foreach (CardSO card in hand)
             {
-                if (!CanPlayCard(card)) continue;
+                if (card == null || failedCardsThisTurn.Contains(card))
+                    continue;
+
+                if (!CanPlayCard(card))
+                    continue;
+
                 int score = EvaluateCard(card);
                 if (score > bestScore)
                 {
@@ -357,7 +363,7 @@ public class IAEnemy : MonoBehaviour
                 }
             }
 
-            if (best != null)
+            if (best != null && bestScore > int.MinValue)
             {
                 Debug.Log(
                     $"IA eligió: {best.cardName} | " +
@@ -366,7 +372,14 @@ public class IAEnemy : MonoBehaviour
                 );
 
                 yield return StartCoroutine(PlayCardRoutine(best));
-                playedSomething = lastCardPlayed;
+
+                if (!lastCardPlayed)
+                {
+                    failedCardsThisTurn.Add(best);
+                }
+
+                // Seguir evaluando el resto de la mano aunque una carta puntual haya fallado.
+                keepTrying = true;
             }
 
             safety++;
@@ -398,42 +411,33 @@ public class IAEnemy : MonoBehaviour
         if (finalCost > manaAvailable)
             return false;
 
-        if (card.effectType == EffectType.SpawnUnit)
+        switch (card.effectType)
         {
-            return aiAnalyzer.FindBestSpawnPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
-        }
+            case EffectType.SpawnUnit:
+                return aiAnalyzer.FindBestSpawnPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-        if (card.effectType == EffectType.Damage)
-        {
-            return aiAnalyzer.FindBestDamagePlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
-        }
+            case EffectType.Damage:
+                return aiAnalyzer.FindBestDamagePlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-        if (card.effectType == EffectType.Heal)
-        {
-            return aiAnalyzer.FindBestHealPlay(card, Manager.Instance.enemy) != null;
-        }
+            case EffectType.Heal:
+                return aiAnalyzer.FindBestHealPlay(card, Manager.Instance.enemy) != null;
 
-        if (card.effectType == EffectType.Shield)
-        {
-            return aiAnalyzer.FindBestShieldPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
-        }
+            case EffectType.Shield:
+                return aiAnalyzer.FindBestShieldPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-        if (card.effectType == EffectType.DamageArea)
-        {
-            return aiAnalyzer.FindBestDamageAreaPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
-        }
+            case EffectType.DamageArea:
+                return aiAnalyzer.FindBestDamageAreaPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-        if (card.effectType == EffectType.Petrify)
-        {
-            return aiAnalyzer.FindBestPetrifyPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
-        }
+            case EffectType.Petrify:
+                return aiAnalyzer.FindBestPetrifyPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-        if (card.effectType == EffectType.Terrain)
-        {
-            return aiAnalyzer.FindBestTerrainPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
-        }
+            case EffectType.Terrain:
+                return aiAnalyzer.FindBestTerrainPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-        return true;
+            // Efectos aún sin selector táctico en IA (Trap, Knockback, Teleport, Buff, Debuff).
+            default:
+                return false;
+        }
     }
 
     private int EvaluateCard(CardSO card)
@@ -505,10 +509,6 @@ public class IAEnemy : MonoBehaviour
                     break;
                 }
 
-            case EffectType.Trap:
-                score += 20;
-                break;
-
             case EffectType.DamageArea:
                 {
                     AIAnalyzer.AIAreaOption area =
@@ -549,14 +549,20 @@ public class IAEnemy : MonoBehaviour
                         Manager.Instance.player
                     );
 
-                    if (terrain != null)
-                        score += 20 + terrain.score;
+                    if (terrain == null)
+                        return int.MinValue;
 
+                    score += 20 + terrain.score;
                     break;
                 }
+
+            default:
+                return int.MinValue;
         }
 
-        if (card.cost > currentMana) score -= 1000;
+        Unit sourceUnit = GetSourceUnitForCard(card);
+        int finalCost = sourceUnit != null ? sourceUnit.GetCardCost(card) : card.cost;
+        if (finalCost > currentMana) score -= 1000;
 
         return score;
     }
@@ -671,8 +677,7 @@ public class IAEnemy : MonoBehaviour
             if (unit == null || unit.isPetrified)
                 continue;
 
-            if (unit.HasElement != Element.All &&
-                unit.HasElement != card.elements)
+            if (!unit.CanUseCardElement(card))
                 continue;
 
             return unit;

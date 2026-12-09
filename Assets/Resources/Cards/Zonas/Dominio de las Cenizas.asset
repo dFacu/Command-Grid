@@ -21,13 +21,13 @@ MonoBehaviour:
     de da\xF1o de Fuego la primera vez que realizan un movimiento dentro de la zona
     durante cada turno."
   effectType: 7
-  elements: 0
+  elements: 2
   targetElement: 0
   value: 2
-  distance: 0
-  duration: 0
-  areaShape: 0
-  areaSize: 0
+  distance: 4
+  duration: 2
+  areaShape: 2
+  areaSize: 3
   effectForFavoredElement: 1
   favoredElement: 2
   effectForOtherElements: 5
