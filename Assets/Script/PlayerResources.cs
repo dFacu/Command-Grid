@@ -57,6 +57,7 @@ public class PlayerResources : MonoBehaviour
         if (selectedUnit.isPetrified)
         {
             Debug.Log("Esta unidad está petrificada y no puede moverse.");
+            CombatToastUI.Show("Esta unidad está petrificada y no puede moverse.");
             return;
         }
 
@@ -67,6 +68,7 @@ public class PlayerResources : MonoBehaviour
         else
         {
             Debug.Log("Esta unidad ya se movió en este turno.");
+            CombatToastUI.Show("Esta unidad ya se movió en este turno.");
         }
     }
 

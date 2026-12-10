@@ -112,6 +112,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
         if (playArrow != null)
             playArrow.SetActive(false); //Disable playArrow
+
+        GridCellHighlighter.ClearCardPreview();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -145,6 +147,14 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
         if (currentState == 1)
         {
+            CardUI card = GetComponent<CardUI>();
+            int cost = GetCurrentCardCost(card);
+            if (Manager.Instance != null && Manager.Instance.player != null &&
+                Manager.Instance.player.currentPoints < cost)
+            {
+                CombatToastUI.Show($"Puntos insuficientes ({Manager.Instance.player.currentPoints}/{cost} PC).");
+            }
+
             currentState = 2;
         }
     }
@@ -174,12 +184,11 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     private void HandleHoverState()
     {
         CardUI card = GetComponent<CardUI>();
+        bool canAfford = GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints;
+        bool elementOk = card == null || card.IsElementPlayableForSelectedUnit();
 
-        if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
-        {
-            if (glowEffect != null)
-                glowEffect.SetActive(true);
-        }
+        if (glowEffect != null)
+            glowEffect.SetActive(canAfford && elementOk);
 
         rectTransform.localScale = originalScale * selectScale;
         rectTransform.localRotation = Quaternion.identity;
@@ -203,6 +212,15 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         rectTransform.localPosition = playPosition;
         rectTransform.localRotation = Quaternion.identity;
 
+        CardUI previewUI = GetComponent<CardUI>();
+        CardSO previewCard = previewUI != null ? previewUI.cardData : null;
+        Unit previewSource = Manager.Instance != null && Manager.Instance.player != null
+            ? Manager.Instance.player.selectedUnit
+            : null;
+
+        TileClick hoveredTile = RaycastTileUnderCursor(out Unit hoveredUnit);
+        GridCellHighlighter.SetCardPreview(previewCard, previewSource, hoveredTile, null);
+
         if (!Input.GetMouseButton(0))
         {
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -213,6 +231,11 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 TileClick cell = hit.collider.GetComponentInParent<TileClick>();
                 Unit target = hit.collider.GetComponentInParent<Unit>();
 
+                if (cell == null && target != null && GridControler.Instance != null)
+                {
+                    cell = GridControler.Instance.GetTile(target.currentCell);
+                }
+
                 CardUI c = GetComponent<CardUI>();
                 CardSO card = c != null ? c.cardData : null;
 
@@ -221,6 +244,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                     if (target == null)
                     {
                         Debug.Log("Primero seleccioná la unidad que querés teletransportar.");
+                        CombatToastUI.Show("Primero seleccioná la unidad que querés teletransportar.");
                         TransitionToState0();
                         return;
                     }
@@ -228,7 +252,10 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                     teleportTarget = target;
                     currentState = 4;
 
+                    string cleanTarget = target.name.Replace("(Clone)", "").Trim();
                     Debug.Log($"Unidad seleccionada: {teleportTarget.name}. Ahora elegí el destino.");
+                    CombatToastUI.Show($"Elegí destino para {cleanTarget} (clic derecho cancela).", false);
+                    GridCellHighlighter.SetCardPreview(card, previewSource, hoveredTile, teleportTarget);
 
                     return;
                 }
@@ -244,6 +271,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                     if (Manager.Instance.player.currentPoints < finalCost)
                     {
                         Debug.Log("No tenés suficientes puntos para jugar esta carta.");
+                        CombatToastUI.Show("No tenés suficientes puntos para jugar esta carta.");
                         TransitionToState0();
                         return;
                     }
@@ -264,6 +292,10 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                     }
                 }
             }
+            else
+            {
+                CombatToastUI.Show("Soltá la carta sobre una casilla o unidad válida.");
+            }
 
             TransitionToState0();
         }
@@ -273,18 +305,29 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             currentState = 2;
             if (playArrow != null)
                 playArrow.SetActive(false);
+            GridCellHighlighter.ClearCardPreview();
         }
     }
 
     private void HandleTeleportDestinationState()
     {
+        CardUI cardUI = GetComponent<CardUI>();
+        CardSO card = cardUI != null ? cardUI.cardData : null;
+        Unit sourceUnit = Manager.Instance != null && Manager.Instance.player != null
+            ? Manager.Instance.player.selectedUnit
+            : null;
+
         // Permitir cancelar el teletransporte con clic derecho o Escape.
         if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
         {
             teleportTarget = null;
+            CombatToastUI.Show("Teletransporte cancelado.", false);
             TransitionToState0();
             return;
         }
+
+        TileClick hoveredTile = RaycastTileUnderCursor(out _);
+        GridCellHighlighter.SetCardPreview(card, sourceUnit, hoveredTile, teleportTarget);
 
         // Esperar a que el jugador termine de seleccionar una casilla.
         if (!Input.GetMouseButtonUp(0))
@@ -297,17 +340,19 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             return;
 
         TileClick destination = hit.collider.GetComponentInParent<TileClick>();
+        if (destination == null)
+        {
+            Unit hitUnit = hit.collider.GetComponentInParent<Unit>();
+            if (hitUnit != null && GridControler.Instance != null)
+                destination = GridControler.Instance.GetTile(hitUnit.currentCell);
+        }
 
         if (destination == null)
         {
             Debug.Log("Seleccioná una casilla del tablero.");
+            CombatToastUI.Show("Seleccioná una casilla del tablero.");
             return;
         }
-
-        CardUI cardUI = GetComponent<CardUI>();
-        CardSO card = cardUI != null ? cardUI.cardData : null;
-
-        Unit sourceUnit = Manager.Instance.player.selectedUnit;
 
         if (card == null || teleportTarget == null || sourceUnit == null)
         {
@@ -321,6 +366,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (Manager.Instance.player.currentPoints < finalCost)
         {
             Debug.Log("No tenés suficientes puntos para jugar esta carta.");
+            CombatToastUI.Show("No tenés suficientes puntos para jugar esta carta.");
             teleportTarget = null;
             TransitionToState0();
             return;
@@ -346,8 +392,29 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         }
     }
 
+    private TileClick RaycastTileUnderCursor(out Unit hitUnit)
+    {
+        hitUnit = null;
+        if (Camera.main == null)
+            return null;
+
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (!Physics.Raycast(ray, out RaycastHit hit))
+            return null;
+
+        TileClick tile = hit.collider.GetComponentInParent<TileClick>();
+        hitUnit = hit.collider.GetComponentInParent<Unit>();
+
+        if (tile == null && hitUnit != null && GridControler.Instance != null)
+            tile = GridControler.Instance.GetTile(hitUnit.currentCell);
+
+        return tile;
+    }
+
     private void CompletePlayedCard(CardSO card, Unit sourceUnit, int finalCost)
     {
+        GridCellHighlighter.ClearCardPreview();
+
         Manager.Instance.player.SpendPoints(finalCost);
 
         if (sourceUnit != null)

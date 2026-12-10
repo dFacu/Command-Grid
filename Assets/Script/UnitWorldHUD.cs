@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Actualiza la barra mundial de vida y escudo configurada en el prefab de la unidad.
+/// Actualiza la barra mundial de vida, escudo y badges tácticos configurados en el prefab de la unidad.
 /// </summary>
 public class UnitWorldHUD : MonoBehaviour
 {
@@ -13,6 +13,14 @@ public class UnitWorldHUD : MonoBehaviour
     [SerializeField] private TextMeshProUGUI hpText;
     [SerializeField] private GameObject shieldBadge;
     [SerializeField] private TextMeshProUGUI shieldText;
+
+    [Header("Indicadores tácticos (Fase 2.3)")]
+    [SerializeField] private Image frameBorderImage;
+    [SerializeField] private Image elementBadgeBg;
+    [SerializeField] private TextMeshProUGUI elementText;
+    [SerializeField] private Image moveDotImage;
+    [SerializeField] private GameObject petrifiedBadge;
+    [SerializeField] private TextMeshProUGUI petrifiedText;
 
     private Camera mainCamera;
 
@@ -38,18 +46,26 @@ public class UnitWorldHUD : MonoBehaviour
         }
 
         UpdateHealthAndShield();
+        UpdateTacticalBadges();
     }
 
     private void UpdateHealthAndShield()
     {
+        bool isPlayer = unit.owner == null || unit.owner.ownerType == Owner.Player;
+
         if (hpFillImage != null && unit.maxHealth > 0)
         {
             hpFillImage.fillAmount = Mathf.Clamp01((float)unit.health / unit.maxHealth);
-
-            bool isPlayer = unit.owner == null || unit.owner.ownerType == Owner.Player;
             hpFillImage.color = isPlayer
                 ? new Color(0.25f, 0.84f, 0.48f, 1f)
                 : new Color(0.88f, 0.31f, 0.37f, 1f);
+        }
+
+        if (frameBorderImage != null)
+        {
+            frameBorderImage.color = isPlayer
+                ? new Color(0.32f, 0.78f, 0.56f, 0.95f)
+                : new Color(0.86f, 0.32f, 0.36f, 0.95f);
         }
 
         if (hpText != null)
@@ -63,6 +79,64 @@ public class UnitWorldHUD : MonoBehaviour
             shieldBadge.SetActive(hasShield);
             if (hasShield && shieldText != null)
                 shieldText.text = unit.shield.ToString();
+        }
+    }
+
+    private void UpdateTacticalBadges()
+    {
+        if (elementBadgeBg != null && elementText != null)
+        {
+            GetElementStyle(unit.HasElement, out string symbol, out Color bgColor);
+            elementBadgeBg.color = bgColor;
+            elementText.text = symbol;
+        }
+
+        if (moveDotImage != null)
+        {
+            bool canMove = !unit.hasMovedThisTurn && !unit.isPetrified;
+            moveDotImage.color = canMove
+                ? new Color(0.28f, 0.92f, 0.62f, 1f)
+                : new Color(0.34f, 0.36f, 0.40f, 0.80f);
+        }
+
+        if (petrifiedBadge != null)
+        {
+            petrifiedBadge.SetActive(unit.isPetrified);
+            if (unit.isPetrified && petrifiedText != null)
+            {
+                petrifiedText.text = $"P{Mathf.Max(1, unit.petrifiedTurns)}";
+            }
+        }
+    }
+
+    private static void GetElementStyle(Element element, out string symbol, out Color color)
+    {
+        switch (element)
+        {
+            case Element.Fire:
+                symbol = "F";
+                color = new Color(0.85f, 0.31f, 0.21f, 0.96f);
+                break;
+            case Element.Water:
+                symbol = "A";
+                color = new Color(0.22f, 0.55f, 0.89f, 0.96f);
+                break;
+            case Element.Earth:
+                symbol = "T";
+                color = new Color(0.72f, 0.54f, 0.25f, 0.96f);
+                break;
+            case Element.Air:
+                symbol = "V";
+                color = new Color(0.26f, 0.72f, 0.66f, 0.96f);
+                break;
+            case Element.All:
+                symbol = "*";
+                color = new Color(0.84f, 0.66f, 0.24f, 0.96f);
+                break;
+            default:
+                symbol = "-";
+                color = new Color(0.38f, 0.38f, 0.42f, 0.92f);
+                break;
         }
     }
 }

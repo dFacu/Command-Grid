@@ -74,6 +74,8 @@ public class Unit : MonoBehaviour
             if (destinationTile == null || !destinationTile.IsFree())
             {
                 Debug.Log("Casilla inválida u ocupada.");
+                if (owner != null && owner.ownerType == Owner.Player)
+                    CombatToastUI.Show("Casilla inválida u ocupada.");
                 return;
             }
         }
@@ -87,6 +89,8 @@ public class Unit : MonoBehaviour
         if (distance > availableMovement)
         {
             Debug.Log("No podés moverte tan lejos.");
+            if (owner != null && owner.ownerType == Owner.Player)
+                CombatToastUI.Show("La casilla está fuera de rango de movimiento.");
             return;
         }
 

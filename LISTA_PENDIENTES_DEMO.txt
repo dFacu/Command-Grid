@@ -93,46 +93,37 @@ FASE 2 — CLARIDAD VISUAL Y UX EN COMBATE (IMPRESCINDIBLE PARA QUE SE ENTIENDA)
 Objetivo: Que un jugador nuevo entienda qué puede hacer sin mirar la consola.
 ================================================================================
 
-[ ] 2.1 Mensajes breves en pantalla cuando una acción no se puede hacer
-    - Hoy todos los avisos usan Debug.Log() (invisible fuera del Editor).
-    - Agregar un aviso flotante en la UI (1.5 seg) para los errores típicos:
-      * "Seleccioná primero una unidad aliada para lanzar esta carta"
-      * "Objetivo fuera de alcance"
-      * "Esta unidad no domina ese elemento"
-      * "Esta unidad ya se movió este turno" / "Unidad petrificada"
-      * "Puntos de comando insuficientes"
+[OK] 2.1 Mensajes breves en pantalla cuando una acción no se puede hacer
+    - HECHO (CombatToastUI + CombatToastPanel): Aviso flotante superior (~1.5s)
+      en CardExecutor, CardMovement, PlayerResources y Unit para errores reales
+      (sin unidad seleccionada, fuera de alcance, elemento incompatible,
+      petrificado, ya se movió, puntos insuficientes, casilla inválida y
+      pasos de teletransporte).
 
-[ ] 2.2 Resaltar alcance y área en el tablero al arrastrar una carta
-    - Al arrastrar una carta hacia el tablero (Estado 3 de CardMovement.cs):
-      * Pintar las casillas válidas dentro del alcance (card.distance desde la
-        unidad seleccionada, o las columnas válidas si es invocación).
-      * Mostrar la silueta del área de efecto (Single, Cross, Square, Circle)
-        sobre las casillas donde apunta el mouse.
+[OK] 2.2 Resaltar alcance y área en el tablero al arrastrar una carta
+    - HECHO (GridCellHighlighter + CardMovement): Al apuntar en estados 3 y 4
+      se iluminan las casillas válidas de alcance/invocación/teletransporte y
+      la silueta AoE exacta (Single, Cross, Square, Circle, Knockback).
 
-[ ] 2.3 Mostrar claramente el estado de cada unidad en el tablero
-    - Ícono o color del Elemento de cada unidad en su barra flotante
-      (UnitWorldHUD) para saber quién puede lanzar Fuego, Agua, Tierra o Todo.
-    - Indicador visual cuando una unidad está Petrificada (tono gris/piedra o
-      ícono con turnos restantes) y cuando ya gastó su movimiento del turno.
-    - Diferenciar visualmente mejor unidades aliadas vs. enemigas (además del
-      color verde/rojo de la barra de vida, ej. base/aro bajo los pies).
+[OK] 2.3 Mostrar claramente el estado de cada unidad en el tablero
+    - HECHO (UnitWorldBar.prefab + UnitWorldHUD): Badge de elemento (F/A/T/V/*),
+      indicador de movimiento disponible/usado, badge de petrificación con
+      turnos restantes (P#) y borde aliado/enemigo en la barra sin alterar
+      las sombras del prefab.
 
-[ ] 2.4 Reflejar descuentos y disponibilidad en las cartas de la mano (CardUI)
-    - Actualizar el número de coste de la carta en mano si la unidad
-      seleccionada tiene descuento activo (Orquestador / Nexus), pintándolo en
-      verde cuando cuesta menos.
-    - Atenuar o apagar el brillo (glow) si la unidad seleccionada no cumple el
-      elemento requerido para esa carta.
+[OK] 2.4 Reflejar descuentos y disponibilidad en las cartas de la mano (CardUI)
+    - HECHO (CardUI + CardMovement): Actualiza en vivo el coste según la unidad
+      seleccionada (verde con descuento, rojo si falta maná), atenúa las cartas
+      no jugables y apaga el brillo en hover si no cumple coste/elemento.
 
-[ ] 2.5 Mostrar en pantalla qué carta acaba de jugar la IA
-    - Cuando la IA lanza una carta, mostrar su CardUI durante ~1 segundo en un
-      costado de la pantalla antes del impacto, para que el jugador entienda
-      qué acaba de pasar sin tener que leer el Battle Log.
+[OK] 2.5 Mostrar en pantalla qué carta acaba de jugar la IA
+    - HECHO (EnemyCardPreviewUI + EnemyCardPreviewPanel + IAEnemy): Muestra la
+      carta ejecutada por la IA en el lateral izquierdo durante ~1.15s.
 
-[ ] 2.6 Panel de inspección rápida (Tooltip de Unidad / Zona)
-    - Al pasar el mouse o hacer clic derecho sobre una unidad o zona del
-      tablero, mostrar un recuadro chico con su nombre, elemento y su habilidad
-      pasiva (ej. qué hacen Kalyar, el Sabio o una zona activa).
+[OK] 2.6 Panel de inspección rápida (Tooltip de Unidad / Zona)
+    - HECHO (BoardTooltipUI + BoardTooltipPanel): Al mantener el cursor o hacer
+      clic derecho sobre una unidad, zona activa o trampa muestra su resumen,
+      vida/escudo, estado, pasiva y duración restante.
 
 
 ================================================================================

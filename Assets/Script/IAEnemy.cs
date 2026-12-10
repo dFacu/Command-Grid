@@ -316,6 +316,13 @@ public class IAEnemy : MonoBehaviour
                 ? "Rival"
                 : Manager.Instance.enemy.ownerName;
             BattleLogUI.Log($"{enemyName} jugó {card.cardName}.", BattleLogUI.LogCategory.Enemy);
+
+            if (EnemyCardPreviewUI.Instance != null || FindAnyObjectByType<EnemyCardPreviewUI>(FindObjectsInactive.Include) != null)
+            {
+                yield return StartCoroutine(EnemyCardPreviewUI.ShowCardRoutine(card, enemyName, 1.15f));
+                yield return new WaitForSeconds(Mathf.Max(0.15f, playDelay - 0.55f));
+                yield break;
+            }
         }
 
         yield return new WaitForSeconds(playDelay);

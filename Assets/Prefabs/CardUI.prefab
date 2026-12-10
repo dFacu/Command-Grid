@@ -92,6 +92,7 @@ GameObject:
   - component: {fileID: 6458103699110414565}
   - component: {fileID: 5210779764508821344}
   - component: {fileID: 4107117860660283839}
+  - component: {fileID: 2318414295215621676}
   m_Layer: 5
   m_Name: CardUI
   m_TagString: Untagged
@@ -201,6 +202,8 @@ MonoBehaviour:
   imagen: {fileID: 1444359190750908719}
   frameImage: {fileID: 27559693268883045}
   artworkAspectFitter: {fileID: 8302499032786218475}
+  canvasGroup: {fileID: 2318414295215621676}
+  trackLivePlayerState: 1
   distance: 0
 --- !u!114 &9158317865621517514
 MonoBehaviour:
@@ -353,6 +356,18 @@ MonoBehaviour:
   playPositionXMultiplier: 1.2
   needUpdatePlayPosition: 0
   gridManager: {fileID: 0}
+--- !u!225 &2318414295215621676
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 322937871639459731}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &354800202733851432
 GameObject:
   m_ObjectHideFlags: 0

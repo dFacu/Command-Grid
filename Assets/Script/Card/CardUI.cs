@@ -35,15 +35,62 @@ public class CardUI : MonoBehaviour
     [Header("Ajuste estético")]
     [SerializeField] private Image frameImage;
     [SerializeField] private AspectRatioFitter artworkAspectFitter;
+    [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private bool trackLivePlayerState = true;
 
     public int distance;
+
+    private Color defaultCostColor = Color.white;
+    private Color baseElementFrameColor = new Color(0.82f, 0.76f, 0.68f, 1f);
+    private bool colorInitialized;
+
+    private int lastDisplayedCost = -999;
+    private bool lastCanAfford = true;
+    private bool lastElementValid = true;
+    private bool hasPlayabilitySnapshot;
+
+    private void Awake()
+    {
+        EnsureVisualRefs();
+    }
+
+    private void Update()
+    {
+        if (!trackLivePlayerState || cardData == null)
+            return;
+
+        RefreshPlayability(false);
+    }
+
+    public void SetPreviewMode(bool isPreview)
+    {
+        trackLivePlayerState = !isPreview;
+        EnsureVisualRefs();
+
+        if (isPreview && cardData != null)
+        {
+            if (costText != null)
+            {
+                costText.text = cardData.cost.ToString();
+                costText.color = defaultCostColor;
+            }
+
+            if (canvasGroup != null)
+                canvasGroup.alpha = 1f;
+
+            if (frameImage != null)
+                frameImage.color = baseElementFrameColor;
+        }
+    }
 
     public void LoadCard(CardSO card)
     {
         if (card == null)
             return;
 
+        EnsureVisualRefs();
         cardData = card;
+        hasPlayabilitySnapshot = false;
 
         if (imagen != null)
         {
@@ -104,6 +151,103 @@ public class CardUI : MonoBehaviour
         distance = card.distance;
 
         ApplyElementTheme(card.elements);
+
+        if (trackLivePlayerState)
+            RefreshPlayability(true);
+    }
+
+    public void RefreshPlayability(bool force = false)
+    {
+        if (cardData == null || Manager.Instance == null || Manager.Instance.player == null)
+            return;
+
+        PlayerResources player = Manager.Instance.player;
+        Unit sourceUnit = player.selectedUnit;
+
+        int finalCost = sourceUnit != null
+            ? sourceUnit.GetCardCost(cardData)
+            : cardData.cost;
+
+        bool canAfford = player.currentPoints >= finalCost;
+        bool elementValid = !RequiresSourceUnit(cardData.effectType) ||
+                            (sourceUnit != null && !sourceUnit.isPetrified && sourceUnit.CanUseCardElement(cardData));
+
+        if (!force && hasPlayabilitySnapshot &&
+            lastDisplayedCost == finalCost &&
+            lastCanAfford == canAfford &&
+            lastElementValid == elementValid)
+        {
+            return;
+        }
+
+        hasPlayabilitySnapshot = true;
+        lastDisplayedCost = finalCost;
+        lastCanAfford = canAfford;
+        lastElementValid = elementValid;
+        cost = finalCost;
+
+        if (costText != null)
+        {
+            costText.text = finalCost.ToString();
+
+            if (!canAfford)
+                costText.color = new Color(1f, 0.36f, 0.36f, 1f);
+            else if (finalCost < cardData.cost)
+                costText.color = new Color(0.38f, 0.96f, 0.54f, 1f);
+            else
+                costText.color = defaultCostColor;
+        }
+
+        bool playable = canAfford && elementValid;
+
+        if (canvasGroup != null)
+            canvasGroup.alpha = playable ? 1f : 0.66f;
+
+        if (frameImage != null)
+        {
+            frameImage.color = playable
+                ? baseElementFrameColor
+                : new Color(
+                    baseElementFrameColor.r * 0.65f,
+                    baseElementFrameColor.g * 0.65f,
+                    baseElementFrameColor.b * 0.65f,
+                    1f
+                );
+        }
+    }
+
+    public bool IsElementPlayableForSelectedUnit()
+    {
+        if (cardData == null)
+            return false;
+
+        if (!RequiresSourceUnit(cardData.effectType))
+            return true;
+
+        Unit sourceUnit = Manager.Instance != null && Manager.Instance.player != null
+            ? Manager.Instance.player.selectedUnit
+            : null;
+
+        return sourceUnit != null && !sourceUnit.isPetrified && sourceUnit.CanUseCardElement(cardData);
+    }
+
+    private static bool RequiresSourceUnit(EffectType effect)
+    {
+        return effect != EffectType.SpawnUnit && effect != EffectType.Petrify;
+    }
+
+    private void EnsureVisualRefs()
+    {
+        if (!colorInitialized)
+        {
+            if (costText != null)
+                defaultCostColor = costText.color;
+
+            colorInitialized = true;
+        }
+
+        if (canvasGroup == null)
+            canvasGroup = GetComponent<CanvasGroup>();
     }
 
     private void ApplyElementTheme(Element element)
@@ -115,29 +259,29 @@ public class CardUI : MonoBehaviour
                 frameImage = marcos.GetComponent<Image>();
         }
 
-        if (frameImage == null)
-            return;
-
         switch (element)
         {
             case Element.Fire:
-                frameImage.color = new Color(1f, 0.56f, 0.36f, 1f);
+                baseElementFrameColor = new Color(1f, 0.56f, 0.36f, 1f);
                 break;
             case Element.Water:
-                frameImage.color = new Color(0.45f, 0.78f, 1f, 1f);
+                baseElementFrameColor = new Color(0.45f, 0.78f, 1f, 1f);
                 break;
             case Element.Earth:
-                frameImage.color = new Color(0.84f, 0.70f, 0.44f, 1f);
+                baseElementFrameColor = new Color(0.84f, 0.70f, 0.44f, 1f);
                 break;
             case Element.Air:
-                frameImage.color = new Color(0.64f, 0.92f, 0.86f, 1f);
+                baseElementFrameColor = new Color(0.64f, 0.92f, 0.86f, 1f);
                 break;
             case Element.All:
-                frameImage.color = new Color(0.94f, 0.79f, 0.48f, 1f);
+                baseElementFrameColor = new Color(0.94f, 0.79f, 0.48f, 1f);
                 break;
             default:
-                frameImage.color = new Color(0.82f, 0.76f, 0.68f, 1f);
+                baseElementFrameColor = new Color(0.82f, 0.76f, 0.68f, 1f);
                 break;
         }
+
+        if (frameImage != null)
+            frameImage.color = baseElementFrameColor;
     }
 }

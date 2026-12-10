@@ -17,6 +17,14 @@ public class CardExecutor : MonoBehaviour
         Instance = this;
     }
 
+    private void NotifyInvalidAction(PlayerResources owner, string message)
+    {
+        Debug.Log(message);
+
+        if (owner != null && owner.ownerType == Owner.Player)
+            CombatToastUI.Show(message);
+    }
+
     public bool PlayExecuter(CardSO card, TileClick tile, Unit target, PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
     {
         if (card == null)
@@ -59,7 +67,7 @@ public class CardExecutor : MonoBehaviour
 
         if (!GridControler.Instance.CanSpawnUnitAt(tile.cellCoords, owner))
         {
-            Debug.Log("Solo podés invocar unidades en tu zona base o alrededor de tu Comandante.");
+            NotifyInvalidAction(owner, "Solo podés invocar unidades en tu zona base o alrededor de tu Comandante.");
             return false;
         }
 
@@ -67,7 +75,7 @@ public class CardExecutor : MonoBehaviour
 
         if (!creada)
         {
-            Debug.Log("No se pudo invocar la unidad en esa casilla.");
+            NotifyInvalidAction(owner, "No se pudo invocar la unidad en esa casilla.");
             return false;
         }
 
@@ -127,23 +135,23 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit == null)
         {
-            Debug.Log("Debés seleccionar una unidad para usar esta carta.");
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
             return false;
         }
 
         // Una unidad petrificada no puede usar cartas desde ella.
         if (sourceUnit.isPetrified)
         {
-            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
         }
 
         // Comprobar que el elemento de la unidad permita usar la carta (None = neutral).
         if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log(
-                $"{sourceUnit.name} no puede usar {card.cardName}. " +
-                $"Elemento requerido: {card.elements}."
+            NotifyInvalidAction(
+                owner,
+                $"Esta unidad no domina el elemento requerido ({card.elements})."
             );
             return false;
         }
@@ -154,7 +162,7 @@ public class CardExecutor : MonoBehaviour
 
         if (target.owner.ownerType == owner.ownerType)
         {
-            Debug.Log("No podés atacar una unidad aliada.");
+            NotifyInvalidAction(owner, "No podés atacar una unidad aliada.");
             return false;
         }
 
@@ -166,9 +174,9 @@ public class CardExecutor : MonoBehaviour
 
         if (distance > card.distance)
         {
-            Debug.Log(
-                $"El objetivo está fuera de alcance. " +
-                $"Distancia: {distance:F1}, alcance: {card.distance}."
+            NotifyInvalidAction(
+                owner,
+                $"Objetivo fuera de alcance ({distance:F0}/{card.distance})."
             );
             return false;
         }
@@ -202,22 +210,22 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit == null)
         {
-            Debug.Log("Debés seleccionar una unidad para usar esta carta.");
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
             return false;
         }
 
         // Una unidad petrificada no puede utilizar cartas.
         if (sourceUnit.isPetrified)
         {
-            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
         }
 
         if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log(
-                $"{sourceUnit.name} no puede usar {card.cardName}. " +
-                $"Elemento requerido: {card.elements}."
+            NotifyInvalidAction(
+                owner,
+                $"Esta unidad no domina el elemento requerido ({card.elements})."
             );
             return false;
         }
@@ -226,7 +234,7 @@ public class CardExecutor : MonoBehaviour
         if (target.owner == null ||
             target.owner.ownerType != owner.ownerType)
         {
-            Debug.Log("Solo podés curar unidades aliadas.");
+            NotifyInvalidAction(owner, "Solo podés curar unidades aliadas.");
             return false;
         }
 
@@ -238,9 +246,9 @@ public class CardExecutor : MonoBehaviour
 
         if (distance > card.distance)
         {
-            Debug.Log(
-                $"La unidad está fuera del alcance de curación. " +
-                $"Distancia: {distance:F1}, alcance: {card.distance}."
+            NotifyInvalidAction(
+                owner,
+                $"Objetivo fuera de alcance ({distance:F0}/{card.distance})."
             );
             return false;
         }
@@ -283,25 +291,25 @@ public class CardExecutor : MonoBehaviour
 
         if (tile.hasTrap)
         {
-            Debug.Log("Esta casilla ya tiene una trampa.");
+            NotifyInvalidAction(owner, "Esta casilla ya tiene una trampa.");
             return false;
         }
 
         if (sourceUnit == null)
         {
-            Debug.Log("Debés seleccionar una unidad para colocar la trampa.");
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para colocar la trampa.");
             return false;
         }
 
         if (sourceUnit.isPetrified)
         {
-            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
         }
 
         if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log("Esta unidad no puede utilizar esa trampa.");
+            NotifyInvalidAction(owner, "Esta unidad no domina el elemento de esa trampa.");
             return false;
         }
 
@@ -313,7 +321,7 @@ public class CardExecutor : MonoBehaviour
 
         if (distance > card.distance)
         {
-            Debug.Log("La casilla está fuera del alcance de la carta.");
+            NotifyInvalidAction(owner, "La casilla está fuera del alcance de la carta.");
             return false;
         }
 
@@ -346,19 +354,19 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit == null)
         {
-            Debug.Log("Seleccioná una unidad para lanzar la carta.");
+            NotifyInvalidAction(owner, "Seleccioná una unidad para lanzar la carta.");
             return false;
         }
 
         if (sourceUnit.isPetrified)
         {
-            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
         }
 
         if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log("Esta unidad no puede utilizar esa carta.");
+            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
             return false;
         }
 
@@ -369,7 +377,7 @@ public class CardExecutor : MonoBehaviour
 
         if (distance > card.distance)
         {
-            Debug.Log("La casilla está fuera del alcance.");
+            NotifyInvalidAction(owner, "La casilla está fuera del alcance.");
             return false;
         }
 
@@ -419,17 +427,20 @@ public class CardExecutor : MonoBehaviour
         }
 
         if (sourceUnit == null)
+        {
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para lanzar esta carta.");
             return false;
+        }
 
         if (sourceUnit.isPetrified)
         {
-            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
         }
 
         if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log("Esta unidad no puede utilizar esa carta.");
+            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
             return false;
         }
 
@@ -441,7 +452,7 @@ public class CardExecutor : MonoBehaviour
 
         if (distance > card.distance)
         {
-            Debug.Log("El área seleccionada está fuera del alcance.");
+            NotifyInvalidAction(owner, "El área seleccionada está fuera del alcance.");
             return false;
         }
 
@@ -475,7 +486,7 @@ public class CardExecutor : MonoBehaviour
 
         if (affectedUnits == 0)
         {
-            Debug.Log("No hay enemigos dentro del área.");
+            NotifyInvalidAction(owner, "No hay enemigos dentro del área.");
             return false;
         }
 
@@ -490,21 +501,38 @@ public class CardExecutor : MonoBehaviour
 
     private bool AddShield(CardSO card, Unit target, PlayerResources owner, Unit sourceUnit)
     {
-        if (card == null || target == null ||
-            owner == null || sourceUnit == null)
+        if (card == null || owner == null)
             return false;
 
+        if (sourceUnit == null)
+        {
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
+            return false;
+        }
+
         if (sourceUnit.isPetrified)
+        {
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
+            return false;
+        }
+
+        if (target == null)
             return false;
 
         // Solo permitir escudar unidades aliadas.
         if (target.owner == null ||
             target.owner.ownerType != owner.ownerType)
+        {
+            NotifyInvalidAction(owner, "Solo podés escudar unidades aliadas.");
             return false;
+        }
 
         // Validar elemento de quien lanza la carta (None = neutral).
         if (!sourceUnit.CanUseCardElement(card))
+        {
+            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
             return false;
+        }
 
         // Validar alcance.
         float distance = Vector2.Distance(
@@ -513,7 +541,10 @@ public class CardExecutor : MonoBehaviour
         );
 
         if (distance > card.distance)
+        {
+            NotifyInvalidAction(owner, "La unidad está fuera de alcance.");
             return false;
+        }
 
         target.AddShield(card.value);
 
@@ -556,15 +587,26 @@ public class CardExecutor : MonoBehaviour
     private bool ApplyKnockback(CardSO card, TileClick tile, PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
     {
         if (card == null || tile == null ||
-            owner == null || targetOwner == null ||
-            sourceUnit == null)
+            owner == null || targetOwner == null)
             return false;
+
+        if (sourceUnit == null)
+        {
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para lanzar esta carta.");
+            return false;
+        }
 
         if (sourceUnit.isPetrified)
+        {
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
+        }
 
         if (!sourceUnit.CanUseCardElement(card))
+        {
+            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
             return false;
+        }
 
         float distance = Vector2.Distance(
             sourceUnit.currentCell,
@@ -572,7 +614,10 @@ public class CardExecutor : MonoBehaviour
         );
 
         if (distance > card.distance)
+        {
+            NotifyInvalidAction(owner, "La casilla está fuera de alcance.");
             return false;
+        }
 
         Vector2Int center = tile.cellCoords;
 
@@ -606,7 +651,10 @@ public class CardExecutor : MonoBehaviour
         }
 
         if (affectedUnits.Count == 0)
+        {
+            NotifyInvalidAction(owner, "No hay unidades en el área de impacto.");
             return false;
+        }
 
         // Reproducir el efecto en el centro de la explosión.
         PlayCardEffect(card, tile.transform.position);
@@ -833,28 +881,28 @@ public class CardExecutor : MonoBehaviour
 
         if (sourceUnit.isPetrified)
         {
-            Debug.Log("Una unidad petrificada no puede usar cartas.");
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
             return false;
         }
 
         // Validar elemento (ej. Distorsión Espacial requiere All; cartas None serían neutrales).
         if (!sourceUnit.CanUseCardElement(card))
         {
-            Debug.Log($"{sourceUnit.name} no cumple el elemento requerido ({card.elements}) para usar {card.cardName}.");
+            NotifyInvalidAction(owner, $"Esta unidad no domina el elemento requerido ({card.elements}).");
             return false;
         }
 
         // No permitir teletransportar a una unidad petrificada.
         if (target.isPetrified)
         {
-            Debug.Log("No podés teletransportar una unidad petrificada.");
+            NotifyInvalidAction(owner, "No podés teletransportar una unidad petrificada.");
             return false;
         }
 
         // Comprobar si el destino está ocupado.
         if (!destination.IsFree() && destination.unitInCell != target.gameObject)
         {
-            Debug.Log("La casilla de destino está ocupada.");
+            NotifyInvalidAction(owner, "La casilla de destino está ocupada.");
             return false;
         }
 
@@ -868,7 +916,7 @@ public class CardExecutor : MonoBehaviour
 
         if (!globalRange && distance > card.distance)
         {
-            Debug.Log("La casilla está fuera del alcance.");
+            NotifyInvalidAction(owner, "La casilla está fuera del alcance.");
             return false;
         }
 
