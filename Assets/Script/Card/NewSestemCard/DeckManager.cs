@@ -28,6 +28,8 @@ public class DeckManager : MonoBehaviour
             allCards = new List<CardSO>(SelectedDeckSession.SelectedCards);
         }
 
+        allCards = DeckRules.SanitizeDeck(allCards, "Mazo Jugador");
+
         BattleSetup();
     }
 

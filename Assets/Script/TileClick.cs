@@ -10,6 +10,7 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public bool hasTrap = false;
     public int trapDamage = 0;
+    public PlayerResources trapOwner;
 
     private void Start()
     {
@@ -47,11 +48,25 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
         if (!hasTrap || unit == null)
             return;
 
-        unit.TakeDamage(trapDamage);
+        if (unit.IsImmuneToCardEffects())
+            return;
+
+        // Solo se activa cuando una unidad enemiga entra en la casilla.
+        if (trapOwner != null && unit.owner != null && unit.owner.ownerType == trapOwner.ownerType)
+            return;
+
+        int damage = trapDamage;
         hasTrap = false;
         trapDamage = 0;
-        Debug.Log($"¡Trampa explotó! {unit.name} recibió daño.");
-        BattleLogUI.Log($"¡Trampa activada sobre {unit.name.Replace("(Clone)", "").Trim()}!", BattleLogUI.LogCategory.System);
+        trapOwner = null;
+
+        Renderer cellRenderer = GetComponent<Renderer>();
+        if (cellRenderer != null)
+            cellRenderer.SetPropertyBlock(null);
+
+        unit.TakeDamage(damage);
+        Debug.Log($"¡Trampa activada! {unit.name} recibió {damage} de daño.");
+        BattleLogUI.Log($"¡Trampa activada sobre {unit.name.Replace("(Clone)", "").Trim()} (-{damage} HP)!", BattleLogUI.LogCategory.System);
     }
 
     public void OnPointerClick(PointerEventData eventData)

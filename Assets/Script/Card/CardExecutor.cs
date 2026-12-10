@@ -52,9 +52,44 @@ public class CardExecutor : MonoBehaviour
                 return ApplyKnockback(card, tile, owner, targetOwner, sourceUnit);
             case EffectType.Teleport:
                 return TeleportUnit(card, tile, target, owner, sourceUnit);
+            case EffectType.Ascension:
+                return ApplyAscension(card, target, owner, sourceUnit);
+            case EffectType.TeamHeal:
+                return ApplyTeamHeal(card, owner, sourceUnit);
+            case EffectType.AbsoluteBulwark:
+                return ApplyAbsoluteBulwark(card, target, owner, sourceUnit);
         }
 
         return false;
+    }
+
+    private bool ValidateSourceCanCast(CardSO card, PlayerResources owner, Unit sourceUnit)
+    {
+        if (sourceUnit == null)
+        {
+            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
+            return false;
+        }
+
+        if (sourceUnit.isPetrified)
+        {
+            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
+            return false;
+        }
+
+        if (sourceUnit.isBulwarkProtected)
+        {
+            NotifyInvalidAction(owner, "Una unidad bajo Baluarte Absoluto no puede usar cartas.");
+            return false;
+        }
+
+        if (!sourceUnit.CanUseCardElement(card))
+        {
+            NotifyInvalidAction(owner, $"Esta unidad no domina el elemento requerido ({card.elements}).");
+            return false;
+        }
+
+        return true;
     }
 
     private bool SpawnUnit(CardSO card, TileClick tile, PlayerResources owner)
@@ -106,8 +141,8 @@ public class CardExecutor : MonoBehaviour
             if (unit == null || unit.owner == null)
                 continue;
 
-            // Afectar únicamente a las unidades rivales.
-            if (unit.owner.ownerType == owner.ownerType)
+            // Afectar únicamente a las unidades rivales sin protección absoluta.
+            if (unit.owner.ownerType == owner.ownerType || unit.IsImmuneToCardEffects())
                 continue;
 
             unit.Petrify(card.value);
@@ -133,28 +168,8 @@ public class CardExecutor : MonoBehaviour
         if (card == null || target == null || owner == null)
             return false;
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
-
-        // Una unidad petrificada no puede usar cartas desde ella.
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
-
-        // Comprobar que el elemento de la unidad permita usar la carta (None = neutral).
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(
-                owner,
-                $"Esta unidad no domina el elemento requerido ({card.elements})."
-            );
-            return false;
-        }
 
         // No permitir atacar unidades aliadas.
         if (target.owner == null)
@@ -163,6 +178,12 @@ public class CardExecutor : MonoBehaviour
         if (target.owner.ownerType == owner.ownerType)
         {
             NotifyInvalidAction(owner, "No podés atacar una unidad aliada.");
+            return false;
+        }
+
+        if (target.IsImmuneToCardEffects())
+        {
+            NotifyInvalidAction(owner, "El objetivo está protegido por Baluarte Absoluto.");
             return false;
         }
 
@@ -208,33 +229,20 @@ public class CardExecutor : MonoBehaviour
         if (card == null || target == null || owner == null)
             return false;
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
-
-        // Una unidad petrificada no puede utilizar cartas.
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
-
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(
-                owner,
-                $"Esta unidad no domina el elemento requerido ({card.elements})."
-            );
-            return false;
-        }
 
         // La curación solo puede afectar unidades aliadas.
         if (target.owner == null ||
             target.owner.ownerType != owner.ownerType)
         {
             NotifyInvalidAction(owner, "Solo podés curar unidades aliadas.");
+            return false;
+        }
+
+        if (target.IsImmuneToCardEffects())
+        {
+            NotifyInvalidAction(owner, "La unidad está protegida por Baluarte Absoluto.");
             return false;
         }
 
@@ -295,39 +303,27 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Debés seleccionar una unidad para colocar la trampa.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
 
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
+        // Interacción con Bastión Ancestral: alcance global desde dentro del Bastión.
+        bool globalRange = EffectZone.IsUnitInsideEarthBastion(sourceUnit);
 
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(owner, "Esta unidad no domina el elemento de esa trampa.");
-            return false;
-        }
-
-        // Comprobar el alcance desde la unidad seleccionada.
         float distance = Vector2.Distance(
             sourceUnit.currentCell,
             tile.cellCoords
         );
 
-        if (distance > card.distance)
+        if (!globalRange && distance > card.distance)
         {
             NotifyInvalidAction(owner, "La casilla está fuera del alcance de la carta.");
             return false;
         }
 
-        // Colocar la trampa.
+        // Colocar la trampa con propietario (solo se activa con unidades enemigas).
         tile.hasTrap = true;
-        tile.trapDamage = card.value;
+        tile.trapDamage = Mathf.Max(1, card.value);
+        tile.trapOwner = owner;
 
         Renderer cellRenderer = tile.GetComponent<Renderer>();
         if (cellRenderer != null)
@@ -339,6 +335,8 @@ public class CardExecutor : MonoBehaviour
             block.SetColor("_BaseColor", trapColor);
             cellRenderer.SetPropertyBlock(block);
         }
+
+        PlayCardEffect(card, tile.transform.position);
 
         Debug.Log(
             $"Trampa colocada en {tile.name}. Daño: {tile.trapDamage}"
@@ -352,23 +350,8 @@ public class CardExecutor : MonoBehaviour
         if (card == null || tile == null || owner == null)
             return false;
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Seleccioná una unidad para lanzar la carta.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
-
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
-
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
-            return false;
-        }
 
         float distance = Vector2.Distance(
             sourceUnit.currentCell,
@@ -426,23 +409,8 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Debés seleccionar una unidad para lanzar esta carta.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
-
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
-
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
-            return false;
-        }
 
         // Validar alcance desde el lanzador hasta el centro del área.
         float distance = Vector2.Distance(
@@ -470,7 +438,7 @@ public class CardExecutor : MonoBehaviour
 
             Unit enemy = obj.GetComponent<Unit>();
 
-            if (enemy == null)
+            if (enemy == null || enemy.IsImmuneToCardEffects())
                 continue;
 
             if (!GridControler.IsWithinArea(center, enemy.currentCell, card.areaShape, card.areaSize))
@@ -504,17 +472,8 @@ public class CardExecutor : MonoBehaviour
         if (card == null || owner == null)
             return false;
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Debés seleccionar una unidad para usar esta carta.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
-
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
 
         if (target == null)
             return false;
@@ -527,10 +486,9 @@ public class CardExecutor : MonoBehaviour
             return false;
         }
 
-        // Validar elemento de quien lanza la carta (None = neutral).
-        if (!sourceUnit.CanUseCardElement(card))
+        if (target.IsImmuneToCardEffects())
         {
-            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
+            NotifyInvalidAction(owner, "La unidad está protegida por Baluarte Absoluto.");
             return false;
         }
 
@@ -581,6 +539,9 @@ public class CardExecutor : MonoBehaviour
             Debug.Log("¡Afinidad Ígnea! El Heraldo aumenta su daño en +1.");
         }
 
+        if (sourceUnit != null)
+            bonus += sourceUnit.GetAscensionDamageBonus();
+
         return card.value + bonus;
     }
 
@@ -590,23 +551,8 @@ public class CardExecutor : MonoBehaviour
             owner == null || targetOwner == null)
             return false;
 
-        if (sourceUnit == null)
-        {
-            NotifyInvalidAction(owner, "Debés seleccionar una unidad para lanzar esta carta.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
-
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
-            return false;
-        }
-
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(owner, "Esta unidad no domina ese elemento.");
-            return false;
-        }
 
         float distance = Vector2.Distance(
             sourceUnit.currentCell,
@@ -644,7 +590,8 @@ public class CardExecutor : MonoBehaviour
             int distanceFromCenter = dx + dy;
 
             if (distanceFromCenter <= card.areaSize &&
-                distanceFromCenter > 0)
+                distanceFromCenter > 0 &&
+                !unit.IsImmuneToCardEffects())
             {
                 affectedUnits.Add(unit);
             }
@@ -772,6 +719,12 @@ public class CardExecutor : MonoBehaviour
 
         if (blockingUnit != null)
         {
+            if (blockingUnit.IsImmuneToCardEffects())
+            {
+                result.moved = false;
+                processing.Remove(unit);
+                yield break;
+            }
             // Intentar empujar al personaje que bloquea.
             PushResult chainResult = new PushResult();
 
@@ -879,23 +832,19 @@ public class CardExecutor : MonoBehaviour
             target == null || owner == null || sourceUnit == null)
             return false;
 
-        if (sourceUnit.isPetrified)
-        {
-            NotifyInvalidAction(owner, "Una unidad petrificada no puede usar cartas.");
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
             return false;
-        }
 
-        // Validar elemento (ej. Distorsión Espacial requiere All; cartas None serían neutrales).
-        if (!sourceUnit.CanUseCardElement(card))
-        {
-            NotifyInvalidAction(owner, $"Esta unidad no domina el elemento requerido ({card.elements}).");
-            return false;
-        }
-
-        // No permitir teletransportar a una unidad petrificada.
+        // No permitir teletransportar a una unidad petrificada ni protegida por Baluarte Absoluto.
         if (target.isPetrified)
         {
             NotifyInvalidAction(owner, "No podés teletransportar una unidad petrificada.");
+            return false;
+        }
+
+        if (target.IsImmuneToCardEffects())
+        {
+            NotifyInvalidAction(owner, "No podés teletransportar una unidad bajo Baluarte Absoluto.");
             return false;
         }
 
@@ -949,6 +898,113 @@ public class CardExecutor : MonoBehaviour
             $"{sourceUnit.name} utilizó {card.cardName} y teletransportó a {target.name}."
         );
 
+        return true;
+    }
+
+    private bool ApplyAscension(CardSO card, Unit target, PlayerResources owner, Unit sourceUnit)
+    {
+        if (card == null || owner == null)
+            return false;
+
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
+            return false;
+
+        if (target == null)
+        {
+            NotifyInvalidAction(owner, "Seleccioná una unidad aliada objetivo.");
+            return false;
+        }
+
+        if (target.owner == null || target.owner.ownerType != owner.ownerType)
+        {
+            NotifyInvalidAction(owner, "Solo podés aplicar Ascenso a una unidad aliada.");
+            return false;
+        }
+
+        if (target.IsImmuneToCardEffects())
+        {
+            NotifyInvalidAction(owner, "La unidad está protegida por Baluarte Absoluto.");
+            return false;
+        }
+
+        float distance = Vector2.Distance(sourceUnit.currentCell, target.currentCell);
+        if (distance > card.distance)
+        {
+            NotifyInvalidAction(owner, $"Objetivo fuera de alcance ({distance:F0}/{card.distance}).");
+            return false;
+        }
+
+        int bonus = card.value > 0 ? card.value : 5;
+        int maxTurns = card.duration > 0 ? card.duration : 5;
+        target.ApplyAscension(bonus, maxTurns);
+        PlayCardEffect(card, target.transform.position);
+        return true;
+    }
+
+    private bool ApplyTeamHeal(CardSO card, PlayerResources owner, Unit sourceUnit)
+    {
+        if (card == null || owner == null)
+            return false;
+
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
+            return false;
+
+        int healAmount = card.value > 0 ? card.value : 4;
+        if (sourceUnit.hasKalyarPassive && EffectZone.IsUnitInsideWaterZone(sourceUnit))
+            healAmount += 1;
+
+        int affected = 0;
+        List<GameObject> allySnapshot = new List<GameObject>(owner.units);
+        foreach (GameObject obj in allySnapshot)
+        {
+            if (obj == null) continue;
+            Unit ally = obj.GetComponent<Unit>();
+            if (ally == null || ally.IsImmuneToCardEffects()) continue;
+
+            ally.Heal(healAmount);
+            PlayCardEffect(card, ally.transform.position);
+            affected++;
+        }
+
+        if (affected == 0)
+        {
+            NotifyInvalidAction(owner, "No hay aliados disponibles para curar.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool ApplyAbsoluteBulwark(CardSO card, Unit target, PlayerResources owner, Unit sourceUnit)
+    {
+        if (card == null || owner == null)
+            return false;
+
+        if (!ValidateSourceCanCast(card, owner, sourceUnit))
+            return false;
+
+        if (target == null)
+        {
+            NotifyInvalidAction(owner, "Seleccioná la unidad objetivo del Baluarte Absoluto.");
+            return false;
+        }
+
+        if (target.IsImmuneToCardEffects())
+        {
+            NotifyInvalidAction(owner, "Esa unidad ya está bajo Baluarte Absoluto.");
+            return false;
+        }
+
+        float distance = Vector2.Distance(sourceUnit.currentCell, target.currentCell);
+        if (distance > card.distance)
+        {
+            NotifyInvalidAction(owner, $"Objetivo fuera de alcance ({distance:F0}/{card.distance}).");
+            return false;
+        }
+
+        int rounds = card.duration > 0 ? card.duration : 2;
+        target.ApplyBulwark(rounds);
+        PlayCardEffect(card, target.transform.position);
         return true;
     }
 

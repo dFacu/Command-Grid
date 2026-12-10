@@ -29,7 +29,7 @@ public class AIAnalyzer
 
             Unit ally = allyObject.GetComponent<Unit>();
 
-            if (ally == null || ally.isPetrified)
+            if (ally == null || !ally.CanAct())
                 continue;
 
             if (ally.owner != aiOwner)
@@ -46,7 +46,7 @@ public class AIAnalyzer
 
                 Unit enemy = enemyObject.GetComponent<Unit>();
 
-                if (enemy == null || enemy.owner != playerOwner)
+                if (enemy == null || enemy.owner != playerOwner || enemy.IsImmuneToCardEffects())
                     continue;
 
                 // Comprobar alcance.
@@ -55,9 +55,10 @@ public class AIAnalyzer
                 if (distance > card.distance)
                     continue;
 
-                // Calcular daño incluyendo bonus de zonas.
+                // Calcular daño incluyendo bonus de zonas y Ascenso.
                 int damage = card.value +
-                    EffectZone.GetTotalAttackBonus(ally);
+                    EffectZone.GetTotalAttackBonus(ally) +
+                    ally.GetAscensionDamageBonus();
 
                 // Evaluar esta combinación.
                 int score = 30;
@@ -115,7 +116,7 @@ public class AIAnalyzer
 
             Unit source = sourceObject.GetComponent<Unit>();
 
-            if (source == null || source.isPetrified)
+            if (source == null || !source.CanAct())
                 continue;
 
             if (!source.CanUseCardElement(card))
@@ -127,7 +128,7 @@ public class AIAnalyzer
 
                 Unit target = targetObject.GetComponent<Unit>();
 
-                if (target == null)
+                if (target == null || target.IsImmuneToCardEffects())
                     continue;
 
                 // No tiene sentido curar una unidad con vida completa.
@@ -197,7 +198,7 @@ public class AIAnalyzer
 
             Unit source = sourceObject.GetComponent<Unit>();
 
-            if (source == null || source.isPetrified)
+            if (source == null || !source.CanAct())
                 continue;
 
             // Comprobar compatibilidad elemental.
@@ -210,7 +211,7 @@ public class AIAnalyzer
 
                 Unit target = targetObject.GetComponent<Unit>();
 
-                if (target == null)
+                if (target == null || target.IsImmuneToCardEffects())
                     continue;
 
                 // Comprobar alcance entre quien aplica el escudo
@@ -317,7 +318,7 @@ public class AIAnalyzer
 
             Unit source = sourceObject.GetComponent<Unit>();
 
-            if (source == null || source.isPetrified)
+            if (source == null || !source.CanAct())
                 continue;
 
             // Compatibilidad elemental.
@@ -362,7 +363,7 @@ public class AIAnalyzer
 
                         Unit enemy = enemyObject.GetComponent<Unit>();
 
-                        if (enemy == null)
+                        if (enemy == null || enemy.IsImmuneToCardEffects())
                             continue;
 
                         // Comprobar si el enemigo está dentro del área.
@@ -383,7 +384,11 @@ public class AIAnalyzer
 
                         enemiesHit++;
 
-                        if (enemy.health <= card.value)
+                        int areaDamage = card.value +
+                            EffectZone.GetTotalAttackBonus(source) +
+                            source.GetAscensionDamageBonus();
+
+                        if (enemy.health <= areaDamage)
                             enemiesKilled++;
                     }
 
@@ -568,7 +573,7 @@ public class AIAnalyzer
 
             Unit enemy = enemyObject.GetComponent<Unit>();
 
-            if (enemy == null || enemy.isPetrified)
+            if (enemy == null || enemy.isPetrified || enemy.IsImmuneToCardEffects())
                 continue;
 
             float nearestAllyDistance = float.MaxValue;
@@ -623,6 +628,172 @@ public class AIAnalyzer
         option.score += option.enemiesAffected * 30;
 
         return option;
+    }
+
+    public class AITrapOption
+    {
+        public Unit sourceUnit;
+        public TileClick targetTile;
+        public int score;
+    }
+
+    public AITrapOption FindBestTrapPlay(CardSO card, PlayerResources aiOwner, PlayerResources playerOwner)
+    {
+        if (card == null || aiOwner == null || playerOwner == null || GridControler.Instance == null)
+            return null;
+
+        GridControler grid = GridControler.Instance;
+        AITrapOption best = null;
+
+        foreach (GameObject sourceObj in aiOwner.units)
+        {
+            if (sourceObj == null) continue;
+            Unit source = sourceObj.GetComponent<Unit>();
+            if (source == null || !source.CanAct() || !source.CanUseCardElement(card)) continue;
+
+            bool globalRange = EffectZone.IsUnitInsideEarthBastion(source);
+
+            for (int x = 0; x < grid.width; x++)
+            {
+                for (int y = 0; y < grid.height; y++)
+                {
+                    TileClick tile = grid.GetTile(new Vector2Int(x, y));
+                    if (tile == null || !tile.IsFree() || tile.hasTrap) continue;
+
+                    float dist = Vector2.Distance(source.currentCell, tile.cellCoords);
+                    if (!globalRange && dist > card.distance) continue;
+
+                    float minEnemyDist = float.MaxValue;
+                    foreach (GameObject eObj in playerOwner.units)
+                    {
+                        if (eObj == null) continue;
+                        Unit eu = eObj.GetComponent<Unit>();
+                        if (eu == null) continue;
+                        minEnemyDist = Mathf.Min(minEnemyDist, Vector2.Distance(tile.cellCoords, eu.currentCell));
+                    }
+
+                    if (minEnemyDist > 3.5f) continue;
+
+                    int score = 25 + Mathf.RoundToInt((4f - minEnemyDist) * 12f);
+                    if (best == null || score > best.score)
+                    {
+                        best = new AITrapOption { sourceUnit = source, targetTile = tile, score = score };
+                    }
+                }
+            }
+        }
+
+        return best;
+    }
+
+    public class AITeamHealOption
+    {
+        public Unit sourceUnit;
+        public int score;
+    }
+
+    public AITeamHealOption FindBestTeamHealPlay(CardSO card, PlayerResources aiOwner)
+    {
+        if (card == null || aiOwner == null) return null;
+
+        Unit bestSource = null;
+        foreach (GameObject obj in aiOwner.units)
+        {
+            if (obj == null) continue;
+            Unit u = obj.GetComponent<Unit>();
+            if (u != null && u.CanAct() && u.CanUseCardElement(card))
+            {
+                bestSource = u;
+                break;
+            }
+        }
+
+        if (bestSource == null) return null;
+
+        int totalHealing = 0;
+        int damagedCount = 0;
+        foreach (GameObject obj in aiOwner.units)
+        {
+            if (obj == null) continue;
+            Unit ally = obj.GetComponent<Unit>();
+            if (ally == null || ally.IsImmuneToCardEffects()) continue;
+
+            int missing = ally.maxHealth - ally.health;
+            if (missing > 0)
+            {
+                damagedCount++;
+                totalHealing += Mathf.Min(card.value, missing);
+            }
+        }
+
+        if (totalHealing < 3 && damagedCount < 2)
+            return null;
+
+        return new AITeamHealOption
+        {
+            sourceUnit = bestSource,
+            score = 20 + totalHealing * 6 + damagedCount * 15
+        };
+    }
+
+    public class AIUnitTargetOption
+    {
+        public Unit sourceUnit;
+        public Unit target;
+        public int score;
+    }
+
+    public AIUnitTargetOption FindBestAscensionPlay(CardSO card, PlayerResources aiOwner)
+    {
+        if (card == null || aiOwner == null) return null;
+
+        AIUnitTargetOption best = null;
+        foreach (GameObject sObj in aiOwner.units)
+        {
+            if (sObj == null) continue;
+            Unit source = sObj.GetComponent<Unit>();
+            if (source == null || !source.CanAct() || !source.CanUseCardElement(card)) continue;
+
+            foreach (GameObject tObj in aiOwner.units)
+            {
+                if (tObj == null) continue;
+                Unit target = tObj.GetComponent<Unit>();
+                if (target == null || target.IsImmuneToCardEffects() || target.hasAscension) continue;
+                if (target.GetComponent<Commander>() != null) continue;
+                if (Vector2.Distance(source.currentCell, target.currentCell) > card.distance) continue;
+
+                int score = 35 + target.health * 2;
+                if (best == null || score > best.score)
+                    best = new AIUnitTargetOption { sourceUnit = source, target = target, score = score };
+            }
+        }
+        return best;
+    }
+
+    public AIUnitTargetOption FindBestBulwarkPlay(CardSO card, PlayerResources aiOwner, PlayerResources playerOwner)
+    {
+        if (card == null || aiOwner == null || playerOwner == null) return null;
+
+        AIUnitTargetOption best = null;
+        foreach (GameObject sObj in aiOwner.units)
+        {
+            if (sObj == null) continue;
+            Unit source = sObj.GetComponent<Unit>();
+            if (source == null || !source.CanAct() || !source.CanUseCardElement(card)) continue;
+
+            foreach (GameObject eObj in playerOwner.units)
+            {
+                if (eObj == null) continue;
+                Unit target = eObj.GetComponent<Unit>();
+                if (target == null || target.IsImmuneToCardEffects() || target.isPetrified) continue;
+                if (Vector2.Distance(source.currentCell, target.currentCell) > card.distance) continue;
+
+                int score = 40 + (target.hasAscension ? 35 : 0) + target.health;
+                if (best == null || score > best.score)
+                    best = new AIUnitTargetOption { sourceUnit = source, target = target, score = score };
+            }
+        }
+        return best;
     }
 
     public class AITerrainOption
@@ -747,7 +918,7 @@ public class AIAnalyzer
 
                         Unit enemy = enemyObject.GetComponent<Unit>();
 
-                        if (enemy == null)
+                        if (enemy == null || enemy.IsImmuneToCardEffects())
                             continue;
 
                         int dx = Mathf.Abs(enemy.currentCell.x - tile.cellCoords.x);

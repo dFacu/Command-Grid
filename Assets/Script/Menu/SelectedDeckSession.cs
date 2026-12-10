@@ -16,7 +16,7 @@ public static class SelectedDeckSession
             return;
 
         SelectedDeckName = preset.deckName;
-        SelectedCards = new List<CardSO>(preset.cards);
+        SelectedCards = DeckRules.SanitizeDeck(preset.cards, $"Mazo {preset.deckName}");
     }
 
     public static void Clear()

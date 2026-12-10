@@ -144,8 +144,8 @@ public class TurnManager : MonoBehaviour
                 zone.EndTurn();
         }
 
-        ReducePetrificationForOwner(player);
-        ReducePetrificationForOwner(enemy);
+        ProcessEndRoundUnitEffects(player);
+        ProcessEndRoundUnitEffects(enemy);
 
         if (!IsGameOver)
         {
@@ -153,20 +153,24 @@ public class TurnManager : MonoBehaviour
         }
     }
 
-    private void ReducePetrificationForOwner(PlayerResources resources)
+    private void ProcessEndRoundUnitEffects(PlayerResources resources)
     {
         if (resources == null)
             return;
 
         resources.units.RemoveAll(unit => unit == null);
+        System.Collections.Generic.List<GameObject> snapshot = new System.Collections.Generic.List<GameObject>(resources.units);
 
-        foreach (GameObject unitObj in resources.units)
+        foreach (GameObject unitObj in snapshot)
         {
             if (unitObj == null) continue;
 
             Unit unit = unitObj.GetComponent<Unit>();
-            if (unit != null)
-                unit.ReducePetrification();
+            if (unit == null) continue;
+
+            unit.ReducePetrification();
+            unit.ReduceBulwark();
+            unit.AdvanceAscensionTurn();
         }
     }
 

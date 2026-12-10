@@ -93,7 +93,7 @@ public class UnitWorldHUD : MonoBehaviour
 
         if (moveDotImage != null)
         {
-            bool canMove = !unit.hasMovedThisTurn && !unit.isPetrified;
+            bool canMove = !unit.hasMovedThisTurn && unit.CanAct();
             moveDotImage.color = canMove
                 ? new Color(0.28f, 0.92f, 0.62f, 1f)
                 : new Color(0.34f, 0.36f, 0.40f, 0.80f);
@@ -101,10 +101,29 @@ public class UnitWorldHUD : MonoBehaviour
 
         if (petrifiedBadge != null)
         {
-            petrifiedBadge.SetActive(unit.isPetrified);
-            if (unit.isPetrified && petrifiedText != null)
+            Image badgeBg = petrifiedBadge.GetComponent<Image>();
+
+            if (unit.isBulwarkProtected)
             {
-                petrifiedText.text = $"P{Mathf.Max(1, unit.petrifiedTurns)}";
+                petrifiedBadge.SetActive(true);
+                if (badgeBg != null) badgeBg.color = new Color(0.72f, 0.58f, 0.24f, 0.96f);
+                if (petrifiedText != null) petrifiedText.text = $"B{Mathf.Max(1, unit.bulwarkTurnsRemaining)}";
+            }
+            else if (unit.isPetrified)
+            {
+                petrifiedBadge.SetActive(true);
+                if (badgeBg != null) badgeBg.color = new Color(0.32f, 0.36f, 0.42f, 0.96f);
+                if (petrifiedText != null) petrifiedText.text = $"P{Mathf.Max(1, unit.petrifiedTurns)}";
+            }
+            else if (unit.hasAscension)
+            {
+                petrifiedBadge.SetActive(true);
+                if (badgeBg != null) badgeBg.color = new Color(0.76f, 0.26f, 0.16f, 0.96f);
+                if (petrifiedText != null) petrifiedText.text = $"+{unit.GetAscensionDamageBonus()}";
+            }
+            else
+            {
+                petrifiedBadge.SetActive(false);
             }
         }
     }

@@ -61,6 +61,13 @@ public class PlayerResources : MonoBehaviour
             return;
         }
 
+        if (selectedUnit.isBulwarkProtected)
+        {
+            Debug.Log("Esta unidad está bajo Baluarte Absoluto y no puede moverse.");
+            CombatToastUI.Show("Esta unidad está bajo Baluarte Absoluto y no puede moverse.");
+            return;
+        }
+
         if (!selectedUnit.hasMovedThisTurn)
         {
             selectedUnit.MoveTo(targetCell);

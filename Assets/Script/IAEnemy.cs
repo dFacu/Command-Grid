@@ -51,9 +51,8 @@ public class IAEnemy : MonoBehaviour
         if (deckManager == null || startingDeck == null)
             return;
 
-        // Copiar el mazo inicial
-        deckManager.deck = new List<CardSO>(startingDeck);
-        deckManager.deck.RemoveAll(card => card == null);
+        // Copiar y validar el mazo inicial con las reglas oficiales de mazo.
+        deckManager.deck = DeckRules.SanitizeDeck(startingDeck, "Mazo IA");
 
         // Barajar
         deckManager.ShuffleDeck();
@@ -274,6 +273,45 @@ public class IAEnemy : MonoBehaviour
                     );
                     break;
                 }
+
+            case EffectType.Trap:
+                {
+                    AIAnalyzer.AITrapOption trap = aiAnalyzer.FindBestTrapPlay(
+                        card,
+                        Manager.Instance.enemy,
+                        Manager.Instance.player
+                    );
+                    if (trap == null) yield break;
+                    tile = trap.targetTile;
+                    sourceUnit = trap.sourceUnit;
+                    break;
+                }
+
+            case EffectType.TeamHeal:
+                {
+                    AIAnalyzer.AITeamHealOption tHeal = aiAnalyzer.FindBestTeamHealPlay(card, Manager.Instance.enemy);
+                    if (tHeal == null) yield break;
+                    sourceUnit = tHeal.sourceUnit;
+                    break;
+                }
+
+            case EffectType.Ascension:
+                {
+                    AIAnalyzer.AIUnitTargetOption asc = aiAnalyzer.FindBestAscensionPlay(card, Manager.Instance.enemy);
+                    if (asc == null) yield break;
+                    sourceUnit = asc.sourceUnit;
+                    target = asc.target;
+                    break;
+                }
+
+            case EffectType.AbsoluteBulwark:
+                {
+                    AIAnalyzer.AIUnitTargetOption bulwark = aiAnalyzer.FindBestBulwarkPlay(card, Manager.Instance.enemy, Manager.Instance.player);
+                    if (bulwark == null) yield break;
+                    sourceUnit = bulwark.sourceUnit;
+                    target = bulwark.target;
+                    break;
+                }
         }
 
         bool success = CardExecutor.Instance.PlayExecuter(
@@ -441,7 +479,19 @@ public class IAEnemy : MonoBehaviour
             case EffectType.Terrain:
                 return aiAnalyzer.FindBestTerrainPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
 
-            // Efectos aún sin selector táctico en IA (Trap, Knockback, Teleport, Buff, Debuff).
+            case EffectType.Trap:
+                return aiAnalyzer.FindBestTrapPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
+
+            case EffectType.TeamHeal:
+                return aiAnalyzer.FindBestTeamHealPlay(card, Manager.Instance.enemy) != null;
+
+            case EffectType.Ascension:
+                return aiAnalyzer.FindBestAscensionPlay(card, Manager.Instance.enemy) != null;
+
+            case EffectType.AbsoluteBulwark:
+                return aiAnalyzer.FindBestBulwarkPlay(card, Manager.Instance.enemy, Manager.Instance.player) != null;
+
+            // Efectos aún sin selector táctico en IA (Knockback, Teleport, Buff, Debuff).
             default:
                 return false;
         }
@@ -563,6 +613,38 @@ public class IAEnemy : MonoBehaviour
                     break;
                 }
 
+            case EffectType.Trap:
+                {
+                    AIAnalyzer.AITrapOption trap = aiAnalyzer.FindBestTrapPlay(card, Manager.Instance.enemy, Manager.Instance.player);
+                    if (trap == null) return int.MinValue;
+                    score += trap.score;
+                    break;
+                }
+
+            case EffectType.TeamHeal:
+                {
+                    AIAnalyzer.AITeamHealOption tHeal = aiAnalyzer.FindBestTeamHealPlay(card, Manager.Instance.enemy);
+                    if (tHeal == null) return int.MinValue;
+                    score += tHeal.score;
+                    break;
+                }
+
+            case EffectType.Ascension:
+                {
+                    AIAnalyzer.AIUnitTargetOption asc = aiAnalyzer.FindBestAscensionPlay(card, Manager.Instance.enemy);
+                    if (asc == null) return int.MinValue;
+                    score += asc.score;
+                    break;
+                }
+
+            case EffectType.AbsoluteBulwark:
+                {
+                    AIAnalyzer.AIUnitTargetOption bulwark = aiAnalyzer.FindBestBulwarkPlay(card, Manager.Instance.enemy, Manager.Instance.player);
+                    if (bulwark == null) return int.MinValue;
+                    score += bulwark.score;
+                    break;
+                }
+
             default:
                 return int.MinValue;
         }
@@ -594,7 +676,7 @@ public class IAEnemy : MonoBehaviour
 
             Unit unit = obj.GetComponent<Unit>();
 
-            if (unit == null || unit.isPetrified)
+            if (unit == null || !unit.CanAct())
                 continue;
 
             Unit closestEnemy = null;
@@ -681,7 +763,7 @@ public class IAEnemy : MonoBehaviour
 
             Unit unit = obj.GetComponent<Unit>();
 
-            if (unit == null || unit.isPetrified)
+            if (unit == null || !unit.CanAct())
                 continue;
 
             if (!unit.CanUseCardElement(card))

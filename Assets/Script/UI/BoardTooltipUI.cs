@@ -203,12 +203,17 @@ public class BoardTooltipUI : MonoBehaviour
                 subtitleText.text = $"{elemName} | Vida: {unit.health}/{unit.maxHealth}{shieldInfo}";
             }
 
-            if (unit.isPetrified)
+            if (unit.isBulwarkProtected)
+                body.AppendLine($"• Baluarte Absoluto ({unit.bulwarkTurnsRemaining} ronda/s): inmune a cartas, sin acciones");
+            else if (unit.isPetrified)
                 body.AppendLine($"• Petrificado ({unit.petrifiedTurns} turno/s)");
             else if (unit.hasMovedThisTurn)
                 body.AppendLine("• Movimiento ya utilizado este turno");
             else
                 body.AppendLine($"• Movimiento disponible ({EffectZone.GetMovementRange(unit)} cas.)");
+
+            if (unit.hasAscension)
+                body.AppendLine($"• Ascenso ({unit.ascensionTurnsElapsed}/{unit.ascensionMaxTurns}t): +{unit.GetAscensionDamageBonus()} daño en ataques");
 
             string passiveText = GetUnitPassiveDescription(unit);
             if (!string.IsNullOrEmpty(passiveText))

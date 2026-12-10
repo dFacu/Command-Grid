@@ -66,7 +66,7 @@ public class EffectZone : MonoBehaviour
     // Bonus de ataque para las unidades del elemento favorecido.
     public int GetAttackBonus(Unit unit)
     {
-        if (unit == null || cardData == null)
+        if (unit == null || cardData == null || unit.IsImmuneToCardEffects())
             return 0;
 
         // La unidad debe estar dentro de la zona.
@@ -304,7 +304,7 @@ public class EffectZone : MonoBehaviour
     // cálculo de movimiento
     public static int GetMovementRange(Unit unit, Vector2Int destination)
     {
-        if (unit == null)
+        if (unit == null || unit.isBulwarkProtected)
             return 0;
 
         int availableMovement = unit.movementRange;
@@ -349,7 +349,7 @@ public class EffectZone : MonoBehaviour
     // daño del Dominio de las Cenizas
     public static void CheckFireMovement(Unit unit, Vector2Int destination)
     {
-        if (unit == null || unit.HasElement == Element.Fire)
+        if (unit == null || unit.HasElement == Element.Fire || unit.IsImmuneToCardEffects())
             return;
 
         EffectZone[] zones = FindObjectsByType<EffectZone>();
@@ -398,7 +398,7 @@ public class EffectZone : MonoBehaviour
 
     public static void ApplyEndTurnEffects(Unit unit)
     {
-        if (unit == null)
+        if (unit == null || unit.IsImmuneToCardEffects())
             return;
 
         EffectZone[] zones = FindObjectsByType<EffectZone>();
@@ -433,7 +433,7 @@ public class EffectZone : MonoBehaviour
 
     public static int GetNexusDiscount(Unit unit, CardSO card)
     {
-        if (unit == null || card == null || unit.owner == null)
+        if (unit == null || card == null || unit.owner == null || unit.IsImmuneToCardEffects())
             return 0;
 
         // El Nexus solo reduce cartas de Agua, Fuego o Tierra.
@@ -554,6 +554,31 @@ public class EffectZone : MonoBehaviour
                 continue;
 
             // La unidad que utiliza la carta debe estar dentro.
+            if (zone.ContainsUnit(unit))
+                return true;
+        }
+
+        return false;
+    }
+
+    public static bool IsUnitInsideEarthBastion(Unit unit)
+    {
+        if (unit == null)
+            return false;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
+
+        foreach (EffectZone zone in zones)
+        {
+            if (zone == null || zone.cardData == null)
+                continue;
+
+            bool isEarthZone = zone.cardData.favoredElement == Element.Earth ||
+                               zone.cardData.elements == Element.Earth;
+
+            if (!isEarthZone)
+                continue;
+
             if (zone.ContainsUnit(unit))
                 return true;
         }

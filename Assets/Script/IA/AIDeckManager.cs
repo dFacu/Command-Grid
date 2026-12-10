@@ -22,11 +22,9 @@ public class AIDeckManager : MonoBehaviour
         deck.Clear();
         discard.Clear();
 
-        // Copiamos las cartas configuradas en el Inspector.
+        // Copiamos las cartas configuradas cumpliendo las reglas de mazo (22-30 cartas, 2 unidades, máx 3 copias).
+        allCards = DeckRules.SanitizeDeck(allCards, "Mazo IA");
         deck.AddRange(allCards);
-
-        // Eliminamos referencias vacías, por seguridad.
-        deck.RemoveAll(card => card == null);
 
         // Mezclamos el mazo.
         ShuffleDeck();

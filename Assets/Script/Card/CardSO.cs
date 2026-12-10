@@ -34,7 +34,10 @@ public enum EffectType
     DamageArea,
     Shield,
     Knockback,
-    Teleport
+    Teleport,
+    Ascension,
+    TeamHeal,
+    AbsoluteBulwark
 }
 public enum Element
 {

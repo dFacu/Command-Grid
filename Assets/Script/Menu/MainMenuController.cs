@@ -24,7 +24,9 @@ public class MainMenuController : MonoBehaviour
     [Header("Panel de Selección de Mazo")]
     [SerializeField] private GameObject deckModalPanel;
     [SerializeField] private Button closeDeckModalButton;
+    [SerializeField] private Button viewDeckContentsButton;
     [SerializeField] private Button playWithDeckButton;
+    [SerializeField] private DeckViewerUI deckViewerUI;
     [SerializeField] private List<DeckPresetSO> deckPresets = new List<DeckPresetSO>();
     [SerializeField] private List<Button> deckOptionButtons = new List<Button>();
     [SerializeField] private List<Image> deckHighlightFrames = new List<Image>();
@@ -59,6 +61,9 @@ public class MainMenuController : MonoBehaviour
 
         if (closeDeckModalButton != null)
             closeDeckModalButton.onClick.AddListener(CloseAllModals);
+
+        if (viewDeckContentsButton != null)
+            viewDeckContentsButton.onClick.AddListener(OpenDeckContentsViewer);
 
         if (playWithDeckButton != null)
             playWithDeckButton.onClick.AddListener(OnPlayClicked);
@@ -167,6 +172,26 @@ public class MainMenuController : MonoBehaviour
             deckModalPanel.SetActive(true);
     }
 
+    public void OpenDeckContentsViewer()
+    {
+        if (deckViewerUI == null || deckPresets == null || deckPresets.Count == 0)
+            return;
+
+        int idx = Mathf.Clamp(selectedDeckIndex, 0, deckPresets.Count - 1);
+        DeckPresetSO preset = deckPresets[idx];
+        if (preset == null)
+            return;
+
+        if (deckModalPanel != null)
+            deckModalPanel.SetActive(false);
+
+        deckViewerUI.OpenPreset(preset, () =>
+        {
+            if (deckModalPanel != null)
+                deckModalPanel.SetActive(true);
+        });
+    }
+
     public void OpenHowToPlayModal()
     {
         CloseAllModals();
@@ -178,6 +203,9 @@ public class MainMenuController : MonoBehaviour
 
     public void CloseAllModals()
     {
+        if (deckViewerUI != null)
+            deckViewerUI.HideImmediate();
+
         if (deckModalPanel != null)
             deckModalPanel.SetActive(false);
 

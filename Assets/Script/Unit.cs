@@ -43,6 +43,14 @@ public class Unit : MonoBehaviour
     [Header("Pasivas del Sabio")]
     public bool hasSagePassive;
 
+    [Header("Estados de Cartas (Ascenso / Baluarte)")]
+    public bool hasAscension;
+    public int ascensionBonusPerTurn;
+    public int ascensionTurnsElapsed;
+    public int ascensionMaxTurns;
+    public bool isBulwarkProtected;
+    public int bulwarkTurnsRemaining;
+
     private bool deathHandled;
 
     private void Awake()
@@ -65,7 +73,7 @@ public class Unit : MonoBehaviour
 
     public void MoveTo(Vector2Int cell)
     {
-        if (isPetrified || hasMovedThisTurn)
+        if (isPetrified || isBulwarkProtected || hasMovedThisTurn)
             return;
 
         if (GridControler.Instance != null)
@@ -225,6 +233,90 @@ public class Unit : MonoBehaviour
 
             Debug.Log($"{name} ya no está petrificado.");
         }
+    }
+
+    public bool IsImmuneToCardEffects()
+    {
+        return isBulwarkProtected;
+    }
+
+    public bool CanAct()
+    {
+        return !isPetrified && !isBulwarkProtected;
+    }
+
+    public void ApplyBulwark(int turns)
+    {
+        isBulwarkProtected = true;
+        bulwarkTurnsRemaining = Mathf.Max(bulwarkTurnsRemaining, Mathf.Max(1, turns));
+        BattleLogUI.Log($"{CleanUnitName()} recibió Baluarte Absoluto ({bulwarkTurnsRemaining} rondas).", GetLogCategory());
+    }
+
+    public void ReduceBulwark()
+    {
+        if (!isBulwarkProtected)
+            return;
+
+        bulwarkTurnsRemaining--;
+        if (bulwarkTurnsRemaining <= 0)
+        {
+            bulwarkTurnsRemaining = 0;
+            isBulwarkProtected = false;
+            BattleLogUI.Log($"Baluarte Absoluto terminó en {CleanUnitName()}.", GetLogCategory());
+        }
+    }
+
+    public void ApplyAscension(int bonusPerTurn, int maxTurns)
+    {
+        hasAscension = true;
+        ascensionBonusPerTurn = Mathf.Max(1, bonusPerTurn);
+        ascensionTurnsElapsed = 0;
+        ascensionMaxTurns = Mathf.Max(1, maxTurns);
+        BattleLogUI.Log($"{CleanUnitName()} activó Ascenso de las Cenizas ({ascensionMaxTurns}t).", GetLogCategory());
+    }
+
+    public int GetAscensionDamageBonus()
+    {
+        return hasAscension ? ascensionTurnsElapsed * ascensionBonusPerTurn : 0;
+    }
+
+    public void AdvanceAscensionTurn()
+    {
+        if (!hasAscension || deathHandled)
+            return;
+
+        ascensionTurnsElapsed++;
+
+        if (ascensionTurnsElapsed >= ascensionMaxTurns)
+        {
+            hasAscension = false;
+            Debug.Log($"Ascenso de las Cenizas cumplió {ascensionMaxTurns} turnos. {name} muere automáticamente.");
+            BattleLogUI.Log($"Ascenso consumió a {CleanUnitName()} al completar {ascensionMaxTurns} turnos.", GetLogCategory());
+            ForceKill();
+            return;
+        }
+
+        BattleLogUI.Log($"Ascenso ({ascensionTurnsElapsed}/{ascensionMaxTurns}) en {CleanUnitName()}: +{GetAscensionDamageBonus()} daño.", GetLogCategory());
+    }
+
+    public void ForceKill()
+    {
+        if (deathHandled)
+            return;
+
+        deathHandled = true;
+        health = 0;
+
+        if (GridControler.Instance != null)
+            GridControler.Instance.ClearCellIfUnit(currentCell, gameObject);
+
+        if (owner != null)
+            owner.UnregisterUnit(gameObject);
+
+        if (this is Commander && TurnManager.Instance != null)
+            TurnManager.Instance.NotifyCommanderDefeated(owner);
+
+        Destroy(gameObject);
     }
 
     public void Heal(int amount)

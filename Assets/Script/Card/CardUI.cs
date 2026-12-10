@@ -170,7 +170,7 @@ public class CardUI : MonoBehaviour
 
         bool canAfford = player.currentPoints >= finalCost;
         bool elementValid = !RequiresSourceUnit(cardData.effectType) ||
-                            (sourceUnit != null && !sourceUnit.isPetrified && sourceUnit.CanUseCardElement(cardData));
+                            (sourceUnit != null && sourceUnit.CanAct() && sourceUnit.CanUseCardElement(cardData));
 
         if (!force && hasPlayabilitySnapshot &&
             lastDisplayedCost == finalCost &&
@@ -228,7 +228,7 @@ public class CardUI : MonoBehaviour
             ? Manager.Instance.player.selectedUnit
             : null;
 
-        return sourceUnit != null && !sourceUnit.isPetrified && sourceUnit.CanUseCardElement(cardData);
+        return sourceUnit != null && sourceUnit.CanAct() && sourceUnit.CanUseCardElement(cardData);
     }
 
     private static bool RequiresSourceUnit(EffectType effect)

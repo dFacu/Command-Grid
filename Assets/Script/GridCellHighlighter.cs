@@ -246,16 +246,25 @@ public class GridCellHighlighter : MonoBehaviour
 
             case EffectType.Petrify:
                 Unit unitOnTile = tile.unitInCell != null ? tile.unitInCell.GetComponent<Unit>() : null;
-                return unitOnTile != null && unitOnTile.owner != null && unitOnTile.owner.ownerType != player.ownerType;
+                return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects() &&
+                       unitOnTile.owner != null && unitOnTile.owner.ownerType != player.ownerType;
+
+            case EffectType.TeamHeal:
+                if (sourceUnit == null || !sourceUnit.CanAct() || !sourceUnit.CanUseCardElement(card))
+                    return false;
+
+                Unit healTarget = tile.unitInCell != null ? tile.unitInCell.GetComponent<Unit>() : null;
+                return healTarget != null && !healTarget.IsImmuneToCardEffects() &&
+                       healTarget.owner != null && healTarget.owner.ownerType == player.ownerType;
 
             case EffectType.Teleport:
-                if (sourceUnit == null || sourceUnit.isPetrified || !sourceUnit.CanUseCardElement(card))
+                if (sourceUnit == null || !sourceUnit.CanAct() || !sourceUnit.CanUseCardElement(card))
                     return false;
 
                 if (teleportTarget == null)
                 {
                     Unit candidate = tile.unitInCell != null ? tile.unitInCell.GetComponent<Unit>() : null;
-                    return candidate != null && !candidate.isPetrified;
+                    return candidate != null && !candidate.isPetrified && !candidate.IsImmuneToCardEffects();
                 }
 
                 bool freeOrSelf = tile.IsFree() || tile.unitInCell == teleportTarget.gameObject;
@@ -267,11 +276,17 @@ public class GridCellHighlighter : MonoBehaviour
                 return globalRange || tpDist <= card.distance;
 
             default:
-                if (sourceUnit == null || sourceUnit.isPetrified || !sourceUnit.CanUseCardElement(card))
+                if (sourceUnit == null || !sourceUnit.CanAct() || !sourceUnit.CanUseCardElement(card))
                     return false;
 
-                if (card.effectType == EffectType.Trap && tile.hasTrap)
-                    return false;
+                if (card.effectType == EffectType.Trap)
+                {
+                    if (tile.hasTrap)
+                        return false;
+
+                    if (EffectZone.IsUnitInsideEarthBastion(sourceUnit))
+                        return true;
+                }
 
                 float dist = Vector2.Distance(sourceUnit.currentCell, tile.cellCoords);
                 return dist <= card.distance;
@@ -294,15 +309,22 @@ public class GridCellHighlighter : MonoBehaviour
 
             case EffectType.Petrify:
             case EffectType.Damage:
-                return unitOnTile != null && unitOnTile.owner != null && unitOnTile.owner.ownerType != player.ownerType;
+                return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects() &&
+                       unitOnTile.owner != null && unitOnTile.owner.ownerType != player.ownerType;
 
             case EffectType.Heal:
+            case EffectType.TeamHeal:
             case EffectType.Shield:
-                return unitOnTile != null && unitOnTile.owner != null && unitOnTile.owner.ownerType == player.ownerType;
+            case EffectType.Ascension:
+                return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects() &&
+                       unitOnTile.owner != null && unitOnTile.owner.ownerType == player.ownerType;
+
+            case EffectType.AbsoluteBulwark:
+                return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects();
 
             case EffectType.Teleport:
                 if (teleportTarget == null)
-                    return unitOnTile != null && !unitOnTile.isPetrified;
+                    return unitOnTile != null && !unitOnTile.isPetrified && !unitOnTile.IsImmuneToCardEffects();
                 return true;
 
             default:
