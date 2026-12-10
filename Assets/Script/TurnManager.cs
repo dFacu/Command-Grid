@@ -1,5 +1,7 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class TurnManager : MonoBehaviour
 {
@@ -23,18 +25,61 @@ public class TurnManager : MonoBehaviour
     [SerializeField] private DrawPileManager drawPileManager;
     [SerializeField] private HandManager handManager;
 
+    [Header("Panel de Fin de Partida")]
+    [SerializeField] private GameObject gameOverPanel;
+    [SerializeField] private TextMeshProUGUI gameOverTitleText;
+    [SerializeField] private TextMeshProUGUI gameOverSubtitleText;
+    [SerializeField] private TextMeshProUGUI gameOverStatsText;
+    [SerializeField] private Button playAgainButton;
+    [SerializeField] private Button mainMenuButton;
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
+
+    [Header("Menú de Pausa")]
+    [SerializeField] private GameObject pausePanel;
+    [SerializeField] private Button pauseButton;
+    [SerializeField] private Button resumeButton;
+    [SerializeField] private Button pauseRestartButton;
+    [SerializeField] private Button pauseMainMenuButton;
+
     public bool IsGameOver { get; private set; }
+    public bool IsPaused { get; private set; }
     public Owner? Winner { get; private set; }
 
     void Awake()
     {
         Instance = this;
+        Time.timeScale = 1f;
+        IsPaused = false;
 
         if (drawPileManager == null)
             drawPileManager = FindAnyObjectByType<DrawPileManager>();
 
         if (handManager == null)
             handManager = FindAnyObjectByType<HandManager>();
+
+        if (gameOverPanel != null)
+            gameOverPanel.SetActive(false);
+
+        if (pausePanel != null)
+            pausePanel.SetActive(false);
+
+        if (playAgainButton != null)
+            playAgainButton.onClick.AddListener(RestartMatch);
+
+        if (mainMenuButton != null)
+            mainMenuButton.onClick.AddListener(GoToMainMenu);
+
+        if (pauseButton != null)
+            pauseButton.onClick.AddListener(TogglePause);
+
+        if (resumeButton != null)
+            resumeButton.onClick.AddListener(ResumeGame);
+
+        if (pauseRestartButton != null)
+            pauseRestartButton.onClick.AddListener(RestartMatch);
+
+        if (pauseMainMenuButton != null)
+            pauseMainMenuButton.onClick.AddListener(GoToMainMenu);
     }
 
     private void Start()
@@ -45,6 +90,15 @@ public class TurnManager : MonoBehaviour
     void Update()
     {
         if (IsGameOver)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            TogglePause();
+            return;
+        }
+
+        if (IsPaused)
             return;
 
         // Solo descontar tiempo durante el turno del jugador.
@@ -64,7 +118,7 @@ public class TurnManager : MonoBehaviour
 
     public void EndPlayerTurn()
     {
-        if (IsGameOver || currentTurn != TurnState.PlayerTurn)
+        if (IsGameOver || IsPaused || currentTurn != TurnState.PlayerTurn)
             return;
 
         if (player != null)
@@ -202,5 +256,86 @@ public class TurnManager : MonoBehaviour
                 : "Derrota: tu Comandante ha caído.",
             BattleLogUI.LogCategory.System
         );
+
+        ShowGameOverPanel();
+    }
+
+    private void ShowGameOverPanel()
+    {
+        if (gameOverPanel == null)
+            return;
+
+        bool playerWon = Winner == Owner.Player;
+        int turnsPlayed = player != null ? Mathf.Max(1, player.turnNumber) : 1;
+
+        if (gameOverTitleText != null)
+        {
+            gameOverTitleText.text = playerWon ? "¡VICTORIA!" : "DERROTA";
+            gameOverTitleText.color = playerWon
+                ? new Color(0.96f, 0.81f, 0.42f, 1f)
+                : new Color(0.92f, 0.38f, 0.42f, 1f);
+        }
+
+        if (gameOverSubtitleText != null)
+        {
+            gameOverSubtitleText.text = playerWon
+                ? "El Comandante rival ha caído en combate."
+                : "Tu Comandante fue derrotado en el tablero.";
+        }
+
+        if (gameOverStatsText != null)
+        {
+            gameOverStatsText.text = $"Turnos jugados: {turnsPlayed}";
+        }
+
+        gameOverPanel.SetActive(true);
+    }
+
+    public void RestartMatch()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void GoToMainMenu()
+    {
+        Time.timeScale = 1f;
+        IsPaused = false;
+        SceneManager.LoadScene(mainMenuSceneName);
+    }
+
+    public void TogglePause()
+    {
+        if (IsGameOver)
+            return;
+
+        if (IsPaused)
+            ResumeGame();
+        else
+            PauseGame();
+    }
+
+    public void PauseGame()
+    {
+        if (IsGameOver || IsPaused)
+            return;
+
+        IsPaused = true;
+        Time.timeScale = 0f;
+
+        if (pausePanel != null)
+            pausePanel.SetActive(true);
+    }
+
+    public void ResumeGame()
+    {
+        if (!IsPaused)
+            return;
+
+        IsPaused = false;
+        Time.timeScale = 1f;
+
+        if (pausePanel != null)
+            pausePanel.SetActive(false);
     }
 }

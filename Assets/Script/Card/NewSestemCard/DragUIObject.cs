@@ -18,7 +18,7 @@ public class DragUIObject : MonoBehaviour, IDragHandler, IPointerDownHandler //T
     public void OnPointerDown(PointerEventData eventData) //This is inherited from the IPointerDownHandler class referenced above
     {
         if (TurnManager.Instance != null &&
-            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn))
+            (TurnManager.Instance.IsGameOver || TurnManager.Instance.IsPaused || TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn))
         {
             return;
         }
@@ -33,7 +33,7 @@ public class DragUIObject : MonoBehaviour, IDragHandler, IPointerDownHandler //T
     public void OnDrag(PointerEventData eventData) //This is inherited from the IDragHandler class referenced above
     {
         if (TurnManager.Instance != null &&
-            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn))
+            (TurnManager.Instance.IsGameOver || TurnManager.Instance.IsPaused || TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn))
         {
             return;
         }

@@ -55,6 +55,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     {
         return TurnManager.Instance == null ||
                (!TurnManager.Instance.IsGameOver &&
+                !TurnManager.Instance.IsPaused &&
                 TurnManager.Instance.currentTurn == TurnManager.TurnState.PlayerTurn);
     }
 

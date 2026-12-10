@@ -59,6 +59,7 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
         if (TurnManager.Instance != null)
         {
             if (TurnManager.Instance.IsGameOver ||
+                TurnManager.Instance.IsPaused ||
                 TurnManager.Instance.currentTurn != TurnManager.TurnState.PlayerTurn)
             {
                 return;

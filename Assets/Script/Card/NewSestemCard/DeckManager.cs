@@ -23,6 +23,11 @@ public class DeckManager : MonoBehaviour
 
     private void Start()
     {
+        if (SelectedDeckSession.HasSelection)
+        {
+            allCards = new List<CardSO>(SelectedDeckSession.SelectedCards);
+        }
+
         BattleSetup();
     }
 

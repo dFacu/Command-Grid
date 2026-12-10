@@ -21,6 +21,9 @@ HECHO y funcionando:
   [OK] 4 pasivas únicas de personajes (Kalyar, Heraldo, Orquestador, Sabio).
   [OK] Barras de vida/escudo sobre las unidades y registro Battle Log en UI.
   [OK] IA rival funcional (mueve unidades y puntúa jugadas con AIAnalyzer).
+  [OK] Menú Principal (MainMenu.unity) con selector de 4 mazos por héroe/elemento,
+       guía "Cómo Jugar", Pausa (botón + Escape) y pantalla de Victoria/Derrota
+       con "Jugar de Nuevo" y "Volver al Menú".
 
 ¿Por qué hoy "a los ojos" se siente lejana?
 Porque todo ese trabajo es lógica interna, mientras que faltan las 3 capas que
@@ -76,10 +79,13 @@ Objetivo: Que todas las cartas del mazo de demo funcionen según sus reglas.
       sin pintar las casillas por encima.
     - Trampas: Pospuesto para cuando se retome su diseño definitivo.
 
-[~] 1.6 Curar mazo de Demo y ampliar variedad de cartas
+[OK] 1.6 (parcial) Curar mazos de Demo y ampliar variedad de cartas
+    - HECHO: Se armaron 4 mazos curados de 16 cartas por héroe/elemento en
+      Assets/Resources/Decks/ (Marea de Kalyar, Convergencia del Orquestador,
+      Bastión del Sabio y Cenizas del Heraldo) seleccionables desde el Menú.
     - Se dejan fuera prefabs incompletos ("Mago Oscuro", "Orgullo Del Guerrero").
-    - Próximo paso creativo: sumar algunas cartas nuevas usando los efectos ya
-      programados para equilibrar los elementos con menos opciones.
+    - [~] Pendiente creativo: sumar más cartas nuevas usando los efectos ya
+      programados para ampliar variedad y equilibrar elementos.
 
 
 ================================================================================
@@ -134,36 +140,31 @@ FASE 3 — "CÁSCARA" DEL JUEGO / GAME SHELL (LO QUE CONVIERTE ESCENA EN DEMO)
 Objetivo: Poder abrir el juego, aprender lo básico, ganar/perder y reintentar.
 ================================================================================
 
-[ ] 3.1 Pantalla de Inicio / Menú Principal
-    - Evitar que el juego arranque directo corriendo el reloj del turno 1.
-    - Crear pantalla inicial (puede ser otra escena o un panel sobre el tablero
-      de fondo) con:
-      * Título / Logo de COMMAND GRID
-      * Botón "Jugar Demo"
+[OK] 3.1 Pantalla de Inicio / Menú Principal
+    - HECHO: Nueva escena Assets/Scenes/MainMenu.unity (índice 0 en Build Settings)
+      con:
+      * Título / Logo de COMMAND GRID y estética acorde al juego
+      * Botón "Jugar Partida" (con transición fade a SampleScene)
+      * Botón "Elegir Mazo" (4 mazos temáticos funcionales)
       * Botón "Cómo Jugar"
-      * Botón "Opciones" (sliders de volumen Música y Efectos)
       * Botón "Salir"
+    - Pendiente para Fase 4.1: agregar sliders de Música/Efectos cuando exista audio.
 
-[ ] 3.2 Pantalla de Victoria / Derrota con reinicio de partida
-    - Hoy al morir un Comandante solo cambia un texto a "¡Victoria!" o
-      "Derrota..." y no hay cómo seguir jugando sin cerrar el programa.
-    - Mostrar un panel central de fin de partida con:
-      * Cartel claro de VICTORIA o DERROTA (y resumen simple: turnos jugados).
-      * Botón "Jugar de Nuevo" (recargar escena asegurando limpiar listas/estados).
-      * Botón "Volver al Menú".
+[OK] 3.2 Pantalla de Victoria / Derrota con reinicio de partida
+    - HECHO: GameOverPanel en SampleScene.unity conectado a TurnManager.cs con:
+      * Cartel de ¡VICTORIA! o DERROTA + turnos jugados
+      * Botón "Jugar de Nuevo" (recarga limpia de escena)
+      * Botón "Menú Principal"
 
-[ ] 3.3 Menú de Pausa (Tecla Escape + botón en esquina)
-    - Pausar el reloj de turno y permitir: Continuar, Reiniciar Partida,
-      Ver "Cómo Jugar", Ajustar Volumen y Salir al Menú.
+[OK] 3.3 Menú de Pausa (Tecla Escape + botón en esquina)
+    - HECHO: PauseButton + PausePanel en SampleScene.unity + tecla Escape en
+      TurnManager.cs. Pausa el reloj (Time.timeScale = 0) y bloquea acciones de
+      tablero/cartas. Incluye: Continuar, Reiniciar Partida y Volver al Menú.
+    - Pendiente para Fase 4.1: controles de volumen cuando exista audio.
 
-[ ] 3.4 Guía corta "Cómo Jugar" (3 o 4 diapositivas visuales dentro del juego)
-    - Explicar con capturas o íconos simples las 4 reglas base:
-      1. Objetivo: Derrotar al Comandante rival antes de que caiga el tuyo.
-      2. Movimiento: Clic en unidad aliada -> clic en casilla verde (1 vez/turno).
-      3. Cartas: Seleccioná quién lanza la carta y arrastrala al objetivo
-         respetando elemento, alcance y Puntos de Comando (maná).
-      4. Zonas y Pasivas: Las casillas alteradas y cada aliado tienen efectos
-         elementales únicos.
+[OK] 3.4 Guía corta "Cómo Jugar"
+    - HECHO: Modal HowToPlayPanel en MainMenu.unity explicando las 4 reglas
+      base: Objetivo, Movimiento, Cartas/Elementos e Invocación/Zonas/Pasivas.
 
 
 ================================================================================
@@ -211,11 +212,11 @@ Objetivo: Que cada clic, golpe y carta se sienta vivo.
 ================================================================================
 ORDEN RECOMENDADO PARA NO ABRUMARSE (PLAN EN 4 PASOS CORTOS)
 ================================================================================
-  Paso 1 -> Cerrar Fase 3.2 + Fase 1 (poder reiniciar partida y que las 20
-            cartas de la demo tengan bien sus elementos y datos).
-  Paso 2 -> Cerrar Fase 2.1 y 2.2 (mensajes de aviso en pantalla y pintar el
-            alcance en el tablero al arrastrar una carta).
-  Paso 3 -> Cerrar Fase 3.1, 3.3 y 3.4 (Menú de inicio, Pausa y "Cómo jugar").
-  Paso 4 -> Cerrar Fase 4 (10 sonidos + movimiento suave + textos flotantes de
-            daño + exportar .exe).
+  [OK] Paso 1 -> Cerrar Fase 3.2 + Fase 1 base (reinicio de partida, 4 mazos
+                 curados y datos/reglas de cartas).
+  [ ]  Paso 2 -> Cerrar Fase 2.1 y 2.2 (mensajes de aviso en pantalla y pintar el
+                 alcance/área en el tablero al arrastrar una carta).
+  [OK] Paso 3 -> Cerrar Fase 3.1, 3.3 y 3.4 (Menú de inicio, Pausa y "Cómo jugar").
+  [ ]  Paso 4 -> Cerrar Fase 4 + Fase 1.6 (más cartas variadas, 10 sonidos,
+                 movimiento suave, feedback de golpe y exportar .exe).
 ================================================================================
