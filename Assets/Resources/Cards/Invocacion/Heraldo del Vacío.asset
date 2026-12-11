@@ -16,9 +16,7 @@ MonoBehaviour:
   type: 0
   image: {fileID: 21300000, guid: 635b4e5c42c07cc4992cdd0e4b48d824, type: 3}
   cost: 2
-  description: "Su llama castiga a quienes se atreven a acercarse. Cada movimiento
-    enemigo puede despertar una reacci\xF3n devastadora, mientras su fuego consume
-    todo a su paso."
+  description: "Fuego: +1 da\xF1o \xEDgneo. Reacciona (-1 HP) al enemigo adyacente."
   effectType: 0
   elements: 0
   targetElement: 0
@@ -33,4 +31,4 @@ MonoBehaviour:
   excludedElement: 0
   prefab: {fileID: 3512970408017019576, guid: 8ff162e60208929488b62f3ca88190f1, type: 3}
   rarity: 
-  particlePrefab: {fileID: 0}
+  particlePrefab: {fileID: 6294508013172393196, guid: 043176b6a68be2b43b073aaaa4782c7d, type: 3}

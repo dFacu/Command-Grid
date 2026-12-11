@@ -16,7 +16,7 @@ MonoBehaviour:
   type: 0
   image: {fileID: 21300000, guid: ebacf570ea42d424fb81f6dca197839b, type: 3}
   cost: 8
-  description: Invoca un mago al tablero.
+  description: Invoca un Mago aliado al tablero.
   effectType: 0
   elements: 0
   targetElement: 0
@@ -31,3 +31,4 @@ MonoBehaviour:
   excludedElement: 0
   prefab: {fileID: 3512970408017019576, guid: 0ea9a378adb96fe4595724618467c8a6, type: 3}
   rarity: 
+  particlePrefab: {fileID: 9157105887711914197, guid: c4f829cb7dd4b864caf8832ec5b1ee55, type: 3}

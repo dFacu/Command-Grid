@@ -16,9 +16,10 @@ MonoBehaviour:
   type: 1
   image: {fileID: 21300000, guid: 5216ebfca96ff0d43b50d91d4616ca51, type: 3}
   cost: 4
-  description: 
+  description: "Onda en \xE1rea (alcance global): 2 de da\xF1o a los enemigos en
+    el \xE1rea."
   effectType: 8
-  elements: 0
+  elements: 3
   targetElement: 0
   value: 2
   distance: 9

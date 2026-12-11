@@ -16,8 +16,7 @@ MonoBehaviour:
   type: 1
   image: {fileID: 21300000, guid: e6886f83849eff74db416a479a280257, type: 3}
   cost: 2
-  description: "Coloca una trampa oculta en una casilla (3 da\xF1o al entrar un enemigo).
-    En Basti\xF3n Ancestral tiene alcance global."
+  description: "Trampa oculta: 3 da\xF1o al entrar un enemigo. En Basti\xF3n: global."
   effectType: 4
   elements: 5
   targetElement: 0

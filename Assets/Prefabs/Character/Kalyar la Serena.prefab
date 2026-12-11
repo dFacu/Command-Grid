@@ -385,6 +385,12 @@ MonoBehaviour:
   resonanceAvailable: 0
   firstResonanceElement: 0
   hasSagePassive: 0
+  hasAscension: 0
+  ascensionBonusPerTurn: 0
+  ascensionTurnsElapsed: 0
+  ascensionMaxTurns: 0
+  isBulwarkProtected: 0
+  bulwarkTurnsRemaining: 0
 --- !u!23 &8443716739738424933
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -491,7 +497,7 @@ Rigidbody:
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
   m_UseGravity: 0
-  m_IsKinematic: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 36
   m_CollisionDetection: 0

@@ -22,6 +22,7 @@ public class BoardTooltipUI : MonoBehaviour
 
     [Header("Comportamiento")]
     [SerializeField] private float hoverDelay = 0.22f;
+    [SerializeField] private float longPressDelay = 0.38f;
     [SerializeField] private Vector2 cursorOffset = new Vector2(18f, -18f);
 
     private RectTransform canvasRect;
@@ -31,6 +32,9 @@ public class BoardTooltipUI : MonoBehaviour
     private Vector2Int lastHoveredCell = new Vector2Int(-999, -999);
     private float hoverTimer;
     private bool isShowing;
+    private bool isLongPressing;
+    private float longPressTimer;
+    private Vector2 longPressStartPos;
 
     private void Awake()
     {
@@ -58,6 +62,33 @@ public class BoardTooltipUI : MonoBehaviour
             return;
         }
 
+        Vector2 pointerPos = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+
+        if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
+        {
+            isLongPressing = true;
+            longPressStartPos = pointerPos;
+            longPressTimer = 0f;
+            if (isShowing) Hide();
+        }
+        else if (Input.GetMouseButton(0) || Input.touchCount > 0)
+        {
+            if (Vector2.Distance(longPressStartPos, pointerPos) > 14f)
+            {
+                isLongPressing = false;
+                ResetHover();
+                return;
+            }
+
+            if (isLongPressing)
+                longPressTimer += Time.unscaledDeltaTime;
+        }
+        else
+        {
+            isLongPressing = false;
+            longPressTimer = 0f;
+        }
+
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
         {
             ResetHover();
@@ -83,23 +114,25 @@ public class BoardTooltipUI : MonoBehaviour
         }
 
         bool rightClicked = Input.GetMouseButtonDown(1);
+        bool touchLongPressed = isLongPressing && longPressTimer >= longPressDelay;
+        bool mouseHoverAllowed = Input.touchCount == 0 && Input.mousePresent;
 
         if (cellCoords != lastHoveredCell)
         {
             lastHoveredCell = cellCoords;
             hoverTimer = 0f;
-            if (!rightClicked)
+            if (!rightClicked && !touchLongPressed)
                 Hide();
         }
-        else
+        else if (mouseHoverAllowed)
         {
             hoverTimer += Time.unscaledDeltaTime;
         }
 
-        if (rightClicked || hoverTimer >= hoverDelay)
+        if (rightClicked || touchLongPressed || (mouseHoverAllowed && hoverTimer >= hoverDelay))
         {
             ShowInspectData(unit, tile, activeZones, hasTrap);
-            UpdateTooltipPosition();
+            UpdateTooltipPosition(pointerPos);
         }
     }
 
@@ -109,7 +142,7 @@ public class BoardTooltipUI : MonoBehaviour
             (TurnManager.Instance.IsGameOver || TurnManager.Instance.IsPaused))
             return true;
 
-        if (GridCellHighlighter.IsCardPreviewActive || Input.GetMouseButton(0))
+        if (GridCellHighlighter.IsCardPreviewActive)
             return true;
 
         return false;
@@ -141,7 +174,8 @@ public class BoardTooltipUI : MonoBehaviour
         if (mainCamera == null)
             return false;
 
-        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+        Vector2 rayPos = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+        Ray ray = mainCamera.ScreenPointToRay(rayPos);
         if (!Physics.Raycast(ray, out RaycastHit hit))
             return false;
 
@@ -268,7 +302,7 @@ public class BoardTooltipUI : MonoBehaviour
             LayoutRebuilder.ForceRebuildLayoutImmediate(panelRect);
     }
 
-    private void UpdateTooltipPosition()
+    private void UpdateTooltipPosition(Vector2 screenPoint)
     {
         if (panelRect == null || canvasRect == null)
             return;
@@ -277,7 +311,7 @@ public class BoardTooltipUI : MonoBehaviour
             ? parentCanvas.worldCamera
             : null;
 
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, Input.mousePosition, uiCam, out Vector2 localPoint))
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, uiCam, out Vector2 localPoint))
             return;
 
         Vector2 size = panelRect.rect.size;

@@ -63,6 +63,9 @@ public class CombatToastUI : MonoBehaviour
         if (string.IsNullOrWhiteSpace(message))
             return;
 
+        if (isWarning)
+            AudioManager.Play(AudioManager.SfxType.Error, 0.65f);
+
         if (panelRoot != null)
             panelRoot.SetActive(true);
 

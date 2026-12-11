@@ -163,51 +163,41 @@ FASE 4 — AUDIO, "GAME FEEL" Y BUILD FINAL (EL SALTO DE CALIDAD PERCIBIDA)
 Objetivo: Que cada clic, golpe y carta se sienta vivo.
 ================================================================================
 
-[ ] 4.1 Sonido y Música (¡Hoy hay 0 archivos de audio en el proyecto!)
-    - Poner sonido es el cambio N°1 que te va a hacer sentir que ya tenés un
-      juego real. Con 10 sonidos alcanza para toda la demo:
-      * 1 tema musical para Menú/Batalla (en loop).
-      * 2 fanfarrias cortas: Victoria y Derrota.
-      * SFX de Cartas/UI: pasar mouse por carta, robar carta, jugar carta,
-        error/acción inválida, botón "Fin de Turno", alerta últimos 5 segundos.
-      * SFX de Combate: mover unidad, impacto de daño, curación/escudo,
-        invocación y muerte de unidad.
-    - Conectar todo a un AudioMixer simple (Master -> Music, SFX).
+[OK] 4.1 Sonido y Música
+    - HECHO (AudioManager.cs + AudioManager.prefab + 15 clips .wav en Assets/Audio/):
+      * Música ambiental en loop (music_theme.wav).
+      * Fanfarrias de Victoria y Derrota.
+      * SFX de cartas/UI (hover, robo, jugada, error, fin de turno, alerta 5s)
+        y combate (caminar, golpe, curación, escudo, invocación, muerte).
+      * Sliders de Música y Efectos (VolumeSliderBinder.cs) en Menú y Pausa.
 
-[ ] 4.2 Movimiento suave y feedback de golpe ("Juice")
-    - Deslizar suavemente las unidades al caminar en Unit.MoveTo() durante
-      ~0.18s (igual que ya hacés en ForcedMoveTo con corrutina), en vez de
-      teletransportarlas de golpe.
-    - Al recibir daño o curación: pequeño parpadeo de color en el sprite
-      (rojo/blanco), leve sacudida y texto flotante ("-4", "+3", "+2 Escudo").
-    - Breve animación o partícula de desaparición al morir una unidad en vez de
-      que desaparezca en 1 frame con Destroy().
-    - Pequeño impulso hacia adelante ("lunge") del sprite de la unidad que
-      lanza un ataque, ya que los Animator actuales solo tienen estado Idle.
+[OK] 4.2 Movimiento suave y feedback de golpe ("Juice")
+    - HECHO (Unit.cs + CardExecutor.cs + FloatingCombatTextUI.cs):
+      * Caminata interpolada ~0.18s en Unit.MoveTo() sin romper grilla ni trampas.
+      * Parpadeo/sacudida de impacto, curación y escudo sobre el sprite
+        principal (conservando intactas las sombras sortingOrder = -5).
+      * Texto flotante mundial (-X, +X HP, +X Escudo), impulso de ataque
+        (PlayAttackLunge) y desvanecimiento suave al morir.
 
-[ ] 4.3 Completar efectos de partículas faltantes en cartas
-    - Ya tenés paquetes excelentes importados en Assets (Cartoon FX Remaster,
-      Status and Auras FREE, NamuFX WATER).
-    - Asignar un particlePrefab de esos paquetes a las cartas que hoy lo tienen
-      vacío: "Látigo de Agua", "Distorsión Espacial", las 4 invocaciones y las
-      apariciones de zonas/trampas.
+[OK] 4.3 Completar efectos de partículas faltantes en cartas
+    - HECHO: Asignados particlePrefab de Cartoon FX Remaster a Látigo de Agua,
+      Distorsión Espacial, las 4 invocaciones, Mago y las 4 zonas de terreno.
 
-[ ] 4.4 Empaquetado y prueba del ejecutable (.exe)
-    - Verificar que solo las escenas del juego estén en Build Settings (sin
-      escenas Demo de paquetes externos).
-    - Configurar en Project Settings -> Player: nombre "Command Grid Demo",
-      ícono, resolución por defecto (1920x1080) y Canvas Scaler adaptable.
-    - Generar build Standalone de Windows y jugar 3 partidas completas fuera de
-      Unity (ganando, perdiendo y reiniciando).
+[~] 4.4 Empaquetado y prueba del ejecutable (.exe)
+    - CONFIGURADO: Build Settings solo con MainMenu y SampleScene; Player
+      Settings con "Command Grid Demo", 1920x1080 FullScreenWindow.
+    - Pendiente final al exportar: generar el build de Windows (.exe) o APK
+      y probar partidas completas fuera del Editor.
 
 ================================================================================
 ORDEN RECOMENDADO PARA NO ABRUMARSE (PLAN EN 4 PASOS CORTOS)
 ================================================================================
-  [OK] Paso 1 -> Cerrar Fase 3.2 + Fase 1 base (reinicio de partida, 4 mazos
-                 curados y datos/reglas de cartas).
-  [ ]  Paso 2 -> Cerrar Fase 2.1 y 2.2 (mensajes de aviso en pantalla y pintar el
-                 alcance/área en el tablero al arrastrar una carta).
-  [OK] Paso 3 -> Cerrar Fase 3.1, 3.3 y 3.4 (Menú de inicio, Pausa y "Cómo jugar").
-  [ ]  Paso 4 -> Cerrar Fase 4 + Fase 1.6 (más cartas variadas, 10 sonidos,
-                 movimiento suave, feedback de golpe y exportar .exe).
+  [OK] Paso 1 -> Cerrar Fase 3.2 + Fase 1 base (reinicio de partida, mazos
+                 combinables 2+2 unidades, máx 2 copias y reglas de cartas).
+  [OK] Paso 2 -> Cerrar Fase 2 (mensajes de aviso, alcance/AoE, badges,
+                 costes en mano, preview IA y tooltip).
+  [OK] Paso 3 -> Cerrar Fase 3.1, 3.3 y 3.4 (Menú de inicio, Pausa y Tutorial
+                 interactivo de 4 pasos).
+  [OK] Paso 4 -> Fase 4 implementada (audio, sliders, movimiento suave, juice,
+                 partículas y config de build; solo queda exportar el build).
 ================================================================================

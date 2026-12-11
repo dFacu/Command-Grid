@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
   m_Name: Escudo
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
-  cardName: Escudo Celestial
+  cardName: Escudo
   type: 1
   image: {fileID: 21300000, guid: d659f7396cd57754eba78763cf986c51, type: 3}
   cost: 1
-  description: 
+  description: Otorga +2 de escudo a un aliado (alcance 4).
   effectType: 9
   elements: 0
   targetElement: 0

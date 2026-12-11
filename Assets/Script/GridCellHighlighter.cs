@@ -29,6 +29,7 @@ public class GridCellHighlighter : MonoBehaviour
     private static readonly Color InvalidHoverColor = new Color(0.92f, 0.24f, 0.26f, 0.46f);
 
     public TileClick gridCell;
+    private bool isMouseHovered;
 
     private void Awake()
     {
@@ -75,6 +76,11 @@ public class GridCellHighlighter : MonoBehaviour
         RefreshAllCells();
     }
 
+    public static void RefreshBoardVisuals()
+    {
+        RefreshAllCells();
+    }
+
     public static void ClearCardPreview()
     {
         if (!isPreviewActive)
@@ -109,55 +115,16 @@ public class GridCellHighlighter : MonoBehaviour
 
     private void OnMouseEnter()
     {
+        isMouseHovered = true;
         if (isPreviewActive)
             return;
 
-        if (meshRenderer == null || gridCell == null)
-            return;
-
-        if (TurnManager.Instance != null &&
-            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn == TurnState.EnemyTurn))
-        {
-            ApplyColor(new Color(highlightColor.r, highlightColor.g, highlightColor.b, 0.24f));
-            return;
-        }
-
-        Unit selectedUnit = Manager.Instance != null && Manager.Instance.player != null
-            ? Manager.Instance.player.selectedUnit
-            : null;
-
-        if (selectedUnit == null)
-        {
-            ApplyColor(new Color(highlightColor.r, highlightColor.g, highlightColor.b, 0.24f));
-            return;
-        }
-
-        if (!gridCell.IsFree())
-        {
-            ApplyColor(new Color(negColor.r, negColor.g, negColor.b, 0.32f));
-            return;
-        }
-
-        int distance = Mathf.Abs(
-            gridCell.cellCoords.x - selectedUnit.currentCell.x
-        ) + Mathf.Abs(
-            gridCell.cellCoords.y - selectedUnit.currentCell.y
-        );
-
-        int availableMovement = EffectZone.GetMovementRange(
-            selectedUnit,
-            gridCell.cellCoords
-        );
-
-        Color target = distance <= availableMovement
-            ? new Color(posColor.r, posColor.g, posColor.b, 0.34f)
-            : new Color(negColor.r, negColor.g, negColor.b, 0.30f);
-
-        ApplyColor(target);
+        ApplyDefaultVisual();
     }
 
     private void OnMouseExit()
     {
+        isMouseHovered = false;
         if (isPreviewActive)
             return;
 
@@ -166,10 +133,49 @@ public class GridCellHighlighter : MonoBehaviour
 
     private void ApplyDefaultVisual()
     {
-        if (meshRenderer == null)
+        if (meshRenderer == null || gridCell == null)
             return;
 
-        if (gridCell != null && gridCell.hasTrap)
+        if (TurnManager.Instance != null &&
+            (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn == TurnState.EnemyTurn))
+        {
+            ApplyColor(gridCell.hasTrap
+                ? new Color(0.2f, 0.8f, 1f, 0.35f)
+                : (isMouseHovered ? new Color(highlightColor.r, highlightColor.g, highlightColor.b, 0.24f) : originalColor));
+            return;
+        }
+
+        Unit selectedUnit = Manager.Instance != null && Manager.Instance.player != null
+            ? Manager.Instance.player.selectedUnit
+            : null;
+
+        if (selectedUnit != null && selectedUnit.CanAct() && !selectedUnit.hasMovedThisTurn)
+        {
+            int distance = Mathf.Abs(gridCell.cellCoords.x - selectedUnit.currentCell.x) +
+                           Mathf.Abs(gridCell.cellCoords.y - selectedUnit.currentCell.y);
+
+            int availableMovement = EffectZone.GetMovementRange(selectedUnit, gridCell.cellCoords);
+
+            if (gridCell.IsFree() && distance > 0 && distance <= availableMovement)
+            {
+                float alpha = isMouseHovered ? 0.42f : 0.22f;
+                ApplyColor(new Color(posColor.r, posColor.g, posColor.b, alpha));
+                return;
+            }
+
+            if (isMouseHovered && distance > 0)
+            {
+                ApplyColor(new Color(negColor.r, negColor.g, negColor.b, 0.32f));
+                return;
+            }
+        }
+        else if (isMouseHovered)
+        {
+            ApplyColor(new Color(highlightColor.r, highlightColor.g, highlightColor.b, 0.24f));
+            return;
+        }
+
+        if (gridCell.hasTrap)
         {
             ApplyColor(new Color(0.2f, 0.8f, 1f, 0.35f));
             return;

@@ -13,32 +13,22 @@ MonoBehaviour:
   m_Name: Mazo_Kalyar_Agua
   m_EditorClassIdentifier: Assembly-CSharp::DeckPresetSO
   deckName: Marea de Kalyar
-  description: "Elemento: Agua\nJunto a Kalyar la Serena: curaci\xF3n continua, Ondas
-    Resonantes y ataques de agua."
+  description: "Estilo Agua: Kalyar la Serena, curaci\xF3n continua, control y Marea
+    Vital."
   accentColor: {r: 0.38, g: 0.78, b: 0.98, a: 1}
   icon: {fileID: 21300000, guid: 611dd6f0126629146a52854719fa2865, type: 3}
+  isSubDeck: 1
   cards:
   - {fileID: 11400000, guid: 17afc805db15ad9499d94af3479f01ff, type: 2}
+  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
+  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
+  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
+  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
+  - {fileID: 11400000, guid: e93985ef30ffd0742abd4a096002abe0, type: 2}
+  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
+  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
+  - {fileID: 11400000, guid: 93f553c0a0319ad46903c432516d3865, type: 2}
+  - {fileID: 11400000, guid: 93f553c0a0319ad46903c432516d3865, type: 2}
+  - {fileID: 11400000, guid: 3443c5a075f75184a8f441409cc079a6, type: 2}
+  - {fileID: 11400000, guid: 3443c5a075f75184a8f441409cc079a6, type: 2}
   - {fileID: 11400000, guid: 17afc805db15ad9499d94af3479f01ff, type: 2}
-  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
-  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
-  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 11400000, guid: 9f6cd1c27cf726d46921839953d7d4ba, type: 2}
-  - {fileID: 11400000, guid: e93985ef30ffd0742abd4a096002abe0, type: 2}
-  - {fileID: 11400000, guid: e93985ef30ffd0742abd4a096002abe0, type: 2}
-  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
-  - {fileID: 11400000, guid: c30e7e5f929dfe948be80895646aef9a, type: 2}
-  - {fileID: 11400000, guid: 93f553c0a0319ad46903c432516d3865, type: 2}
-  - {fileID: 11400000, guid: 93f553c0a0319ad46903c432516d3865, type: 2}
-  - {fileID: 11400000, guid: 93f553c0a0319ad46903c432516d3865, type: 2}
-  - {fileID: 11400000, guid: 3443c5a075f75184a8f441409cc079a6, type: 2}
-  - {fileID: 11400000, guid: 3443c5a075f75184a8f441409cc079a6, type: 2}
-  - {fileID: 11400000, guid: 3443c5a075f75184a8f441409cc079a6, type: 2}
-  - {fileID: 11400000, guid: a7ef16352d981914eb5e8bbb8fb3af9e, type: 2}
-  - {fileID: 11400000, guid: a7ef16352d981914eb5e8bbb8fb3af9e, type: 2}
-  - {fileID: 11400000, guid: 109a7774f9c1c204b894942e75fe0444, type: 2}
-  - {fileID: 11400000, guid: 109a7774f9c1c204b894942e75fe0444, type: 2}
-  - {fileID: 11400000, guid: 109a7774f9c1c204b894942e75fe0444, type: 2}
-  - {fileID: 11400000, guid: 4c376ca96e4cf034a83da74e1c43dccd, type: 2}
-  - {fileID: 11400000, guid: 4c376ca96e4cf034a83da74e1c43dccd, type: 2}

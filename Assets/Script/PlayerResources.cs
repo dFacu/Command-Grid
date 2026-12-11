@@ -46,6 +46,7 @@ public class PlayerResources : MonoBehaviour
         // Actualizar la nueva unidad seleccionada.
         selectedUnit = unit;
         selectedUnit.SetSelected(true);
+        GridCellHighlighter.RefreshBoardVisuals();
 
         Debug.Log($"Unidad seleccionada: {selectedUnit.name}");
     }
@@ -95,6 +96,7 @@ public class PlayerResources : MonoBehaviour
         }
 
         selectedUnit = null;
+        GridCellHighlighter.RefreshBoardVisuals();
     }
 
     public void RegisterUnit(GameObject unit)

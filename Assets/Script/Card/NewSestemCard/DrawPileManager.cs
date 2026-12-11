@@ -91,6 +91,7 @@ public class DrawPileManager : MonoBehaviour
         CardSO nextCard = drawPile[0];
 
         targetHandManager.AddCardToHand(nextCard);
+        AudioManager.Play(AudioManager.SfxType.Draw, 0.55f);
 
         drawPile.RemoveAt(0);
 

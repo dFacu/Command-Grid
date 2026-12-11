@@ -16,9 +16,7 @@ MonoBehaviour:
   type: 0
   image: {fileID: 21300000, guid: fa9ef7e64c5c79d45840c7576c6c94cf, type: 3}
   cost: 2
-  description: Inquebrantable como la tierra misma, protege a quienes luchan a su
-    lado. Su presencia fortalece las defensas del equipo y convierte la paciencia
-    en una poderosa barrera.
+  description: 'Tierra: invocar aliados de Tierra da +1 escudo al equipo.'
   effectType: 0
   elements: 5
   targetElement: 0
@@ -33,4 +31,4 @@ MonoBehaviour:
   excludedElement: 0
   prefab: {fileID: 3512970408017019576, guid: e222388a5b2f1e04aacf03fa80976fca, type: 3}
   rarity: cc
-  particlePrefab: {fileID: 0}
+  particlePrefab: {fileID: 4772634663576830964, guid: e1385af346f4e624eb313ec1ea4fcd7e, type: 3}

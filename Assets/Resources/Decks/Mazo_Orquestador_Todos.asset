@@ -13,32 +13,22 @@ MonoBehaviour:
   m_Name: Mazo_Orquestador_Todos
   m_EditorClassIdentifier: Assembly-CSharp::DeckPresetSO
   deckName: Convergencia del Orquestador
-  description: "Elemento: Todos (All)\nJunto al Orquestador del Nexus: combin\xE1
-    Fuego, Agua y Aire para ganar man\xE1 y descuentos."
+  description: "Estilo Nexus / Aire: Orquestador, descuentos de man\xE1, teletransporte
+    y empuje."
   accentColor: {r: 0.95, g: 0.8, b: 0.4, a: 1}
   icon: {fileID: 21300000, guid: e4040b00fb250484a9c23848d6d3ec24, type: 3}
+  isSubDeck: 1
   cards:
   - {fileID: 11400000, guid: bcd021f1c7c93ba4a9bc81778b0d7327, type: 2}
+  - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
+  - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
+  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
+  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
+  - {fileID: 11400000, guid: fc5ea6582a4fbbf4aaf789c61850984c, type: 2}
+  - {fileID: 11400000, guid: fc5ea6582a4fbbf4aaf789c61850984c, type: 2}
+  - {fileID: 11400000, guid: 9a398d9192dd0424894227cc6f6fdfcb, type: 2}
+  - {fileID: 11400000, guid: 9a398d9192dd0424894227cc6f6fdfcb, type: 2}
+  - {fileID: 11400000, guid: 109a7774f9c1c204b894942e75fe0444, type: 2}
+  - {fileID: 11400000, guid: 109a7774f9c1c204b894942e75fe0444, type: 2}
+  - {fileID: 11400000, guid: af53f585423b16f41b2965c9ef704037, type: 2}
   - {fileID: 11400000, guid: bcd021f1c7c93ba4a9bc81778b0d7327, type: 2}
-  - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
-  - {fileID: 11400000, guid: 6cadbf1cd1bff414c935a3c4522b3b33, type: 2}
-  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
-  - {fileID: 11400000, guid: 2b073bab868106a4a9671a29aef4664f, type: 2}
-  - {fileID: 11400000, guid: 88071611196cd4442a4c02224a71f413, type: 2}
-  - {fileID: 11400000, guid: 88071611196cd4442a4c02224a71f413, type: 2}
-  - {fileID: 11400000, guid: 88071611196cd4442a4c02224a71f413, type: 2}
-  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
-  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
-  - {fileID: 11400000, guid: 96964a41387b9d447ae5d6cab0062019, type: 2}
-  - {fileID: 11400000, guid: fc5ea6582a4fbbf4aaf789c61850984c, type: 2}
-  - {fileID: 11400000, guid: fc5ea6582a4fbbf4aaf789c61850984c, type: 2}
-  - {fileID: 11400000, guid: 9a398d9192dd0424894227cc6f6fdfcb, type: 2}
-  - {fileID: 11400000, guid: 9a398d9192dd0424894227cc6f6fdfcb, type: 2}
-  - {fileID: 11400000, guid: 7c2f9459716e20f4eba9dfa6441dfc66, type: 2}
-  - {fileID: 11400000, guid: 7c2f9459716e20f4eba9dfa6441dfc66, type: 2}
-  - {fileID: 11400000, guid: af53f585423b16f41b2965c9ef704037, type: 2}
-  - {fileID: 11400000, guid: af53f585423b16f41b2965c9ef704037, type: 2}
-  - {fileID: 11400000, guid: 7e284135ae9ac4c49a9992cf033f9cfd, type: 2}
-  - {fileID: 11400000, guid: 7e284135ae9ac4c49a9992cf033f9cfd, type: 2}
-  - {fileID: 11400000, guid: e7f2b0124d735e847901d9e431268174, type: 2}
-  - {fileID: 11400000, guid: e7f2b0124d735e847901d9e431268174, type: 2}

@@ -16,8 +16,7 @@ MonoBehaviour:
   type: 1
   image: {fileID: 21300000, guid: 486fee0e7f4dc15468cee80872f79a23, type: 3}
   cost: 4
-  description: "Todas tus unidades aliadas en el tablero recuperan 4 HP (sin superar
-    su vida m\xE1xima)."
+  description: "Cura 4 HP a todos los aliados (sin superar vida m\xE1xima)."
   effectType: 13
   elements: 3
   targetElement: 0

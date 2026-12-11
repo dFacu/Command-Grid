@@ -16,12 +16,7 @@ MonoBehaviour:
   type: 1
   image: {fileID: 21300000, guid: 39fdd8446c91f664195f2fa6f2c009ce, type: 3}
   cost: 3
-  description: "Manipula la posici\xF3n de otras unidades dentro del campo de batalla.\n\nEfecto:
-    permite seleccionar una unidad y trasladarla a otra casilla v\xE1lida.\nAlcance
-    normal: 4 casillas de distancia.\nRestricci\xF3n: no puede ocupar una casilla
-    bloqueada ni una casilla ocupada.\nInteracci\xF3n con Nexus de Convergencia:
-    si la unidad que utiliza la carta est\xE1 dentro del Nexus, puede seleccionar
-    unidades de cualquier lugar del tablero."
+  description: Teletransporta una unidad (alcance 4; global desde Nexus).
   effectType: 11
   elements: 1
   targetElement: 0
@@ -36,4 +31,4 @@ MonoBehaviour:
   excludedElement: 0
   prefab: {fileID: 0}
   rarity: 
-  particlePrefab: {fileID: 0}
+  particlePrefab: {fileID: 9157105887711914197, guid: c4f829cb7dd4b864caf8832ec5b1ee55, type: 3}

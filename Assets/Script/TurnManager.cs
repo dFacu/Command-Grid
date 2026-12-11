@@ -43,7 +43,16 @@ public class TurnManager : MonoBehaviour
 
     public bool IsGameOver { get; private set; }
     public bool IsPaused { get; private set; }
+    public bool IsTimerPaused { get; private set; }
     public Owner? Winner { get; private set; }
+    private int lastTimerBeepSecond = -1;
+
+    public void SetTutorialPauseTimer(bool paused)
+    {
+        IsTimerPaused = paused;
+        if (paused && textTiempoTurn != null && currentTurn == TurnState.PlayerTurn)
+            textTiempoTurn.text = "Libre";
+    }
 
     void Awake()
     {
@@ -102,17 +111,28 @@ public class TurnManager : MonoBehaviour
             return;
 
         // Solo descontar tiempo durante el turno del jugador.
-        if (currentTurn == TurnState.PlayerTurn)
+        if (currentTurn == TurnState.PlayerTurn && !IsTimerPaused)
         {
             turnTimer -= Time.deltaTime;
 
             if (textTiempoTurn != null)
                 textTiempoTurn.text = Mathf.Max(0f, turnTimer).ToString("F0");
 
+            int sec = Mathf.CeilToInt(turnTimer);
+            if (sec <= 5 && sec >= 1 && sec != lastTimerBeepSecond)
+            {
+                lastTimerBeepSecond = sec;
+                AudioManager.Play(AudioManager.SfxType.TimerWarn, 0.7f);
+            }
+
             if (turnTimer <= 0f)
             {
                 EndPlayerTurn();
             }
+        }
+        else if (currentTurn == TurnState.PlayerTurn && IsTimerPaused && textTiempoTurn != null)
+        {
+            textTiempoTurn.text = "Libre";
         }
     }
 
@@ -124,6 +144,7 @@ public class TurnManager : MonoBehaviour
         if (player != null)
             player.EndTurn();
 
+        AudioManager.Play(AudioManager.SfxType.TurnEnd);
         StartEnemyTurn();
     }
 
@@ -203,6 +224,8 @@ public class TurnManager : MonoBehaviour
         }
 
         turnTimer = turnDuration;
+        lastTimerBeepSecond = -1;
+        GridCellHighlighter.RefreshBoardVisuals();
     }
 
     public void StartEnemyTurn()
@@ -228,6 +251,7 @@ public class TurnManager : MonoBehaviour
         }
 
         turnTimer = turnDuration;
+        GridCellHighlighter.RefreshBoardVisuals();
 
         if (IAEnemy.Instance != null)
             IAEnemy.Instance.PlayTurn(); // IA arranca su lógica
@@ -262,6 +286,7 @@ public class TurnManager : MonoBehaviour
         );
 
         ShowGameOverPanel();
+        AudioManager.Play(Winner == Owner.Player ? AudioManager.SfxType.Victory : AudioManager.SfxType.Defeat);
     }
 
     private void ShowGameOverPanel()
@@ -324,6 +349,7 @@ public class TurnManager : MonoBehaviour
         if (IsGameOver || IsPaused)
             return;
 
+        AudioManager.Play(AudioManager.SfxType.Hover, 0.75f);
         IsPaused = true;
         Time.timeScale = 0f;
 
@@ -336,6 +362,7 @@ public class TurnManager : MonoBehaviour
         if (!IsPaused)
             return;
 
+        AudioManager.Play(AudioManager.SfxType.Hover, 0.75f);
         IsPaused = false;
         Time.timeScale = 1f;
 

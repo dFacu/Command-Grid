@@ -71,6 +71,9 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (CardMovement.IsTeleportSelectingDestination)
+            return;
+
         if (TurnManager.Instance != null)
         {
             if (TurnManager.Instance.IsGameOver ||

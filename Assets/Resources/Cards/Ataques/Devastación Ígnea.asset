@@ -16,7 +16,7 @@ MonoBehaviour:
   type: 1
   image: {fileID: 21300000, guid: 7ed962e8abf3e674780bf638875abeab, type: 3}
   cost: 5
-  description: ....
+  description: "Inflige 4 de da\xF1o \xEDgneo a un enemigo (alcance 4)."
   effectType: 3
   elements: 2
   targetElement: 0

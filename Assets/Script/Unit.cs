@@ -52,10 +52,43 @@ public class Unit : MonoBehaviour
     public int bulwarkTurnsRemaining;
 
     private bool deathHandled;
+    private bool isMoving;
+    private SpriteRenderer mainSpriteRenderer;
+    private Color originalSpriteColor = Color.white;
+    private Vector3 originalSpriteLocalPos;
+    private Vector3 originalSpriteLocalScale = Vector3.one;
+    private Coroutine moveCoroutine;
+    private Coroutine flashCoroutine;
+    private Coroutine lungeCoroutine;
 
     private void Awake()
     {
         health = maxHealth;
+        CacheMainSprite();
+
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.useGravity = false;
+            rb.isKinematic = true;
+        }
+    }
+
+    private void CacheMainSprite()
+    {
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+        foreach (SpriteRenderer sr in renderers)
+        {
+            // Mantener intacta la sombra del suelo (sortingOrder negativo)
+            if (sr != null && sr.sortingOrder >= 0)
+            {
+                mainSpriteRenderer = sr;
+                originalSpriteColor = sr.color;
+                originalSpriteLocalPos = sr.transform.localPosition;
+                originalSpriteLocalScale = sr.transform.localScale;
+                break;
+            }
+        }
     }
 
     public void Initialize(PlayerResources ownerRef)
@@ -73,7 +106,7 @@ public class Unit : MonoBehaviour
 
     public void MoveTo(Vector2Int cell)
     {
-        if (isPetrified || isBulwarkProtected || hasMovedThisTurn)
+        if (isPetrified || isBulwarkProtected || hasMovedThisTurn || isMoving || deathHandled)
             return;
 
         if (GridControler.Instance != null)
@@ -103,17 +136,59 @@ public class Unit : MonoBehaviour
         }
 
         Vector2Int previousCell = currentCell;
-        Vector3 pos = new Vector3(cell.x, 0.5f, cell.y);
+        Vector3 startPos = transform.position;
+        Vector3 targetPos = new Vector3(cell.x, 0.5f, cell.y);
 
-        transform.position = pos;
         currentCell = cell;
         hasMovedThisTurn = true;
         BattleLogUI.Log($"{CleanUnitName()} se movió a ({cell.x}, {cell.y}).", GetLogCategory());
+        AudioManager.Play(AudioManager.SfxType.Move);
 
         if (GridControler.Instance != null)
-        {
             GridControler.Instance.MoveUnitOnGrid(this, previousCell, cell);
 
+        GridCellHighlighter.RefreshBoardVisuals();
+
+        if (moveCoroutine != null)
+            StopCoroutine(moveCoroutine);
+
+        if (gameObject.activeInHierarchy)
+        {
+            moveCoroutine = StartCoroutine(SmoothWalkRoutine(startPos, targetPos, cell));
+        }
+        else
+        {
+            transform.position = targetPos;
+            CompleteArrivalAtCell(cell);
+        }
+    }
+
+    private IEnumerator SmoothWalkRoutine(Vector3 startPos, Vector3 targetPos, Vector2Int cell, float duration = 0.18f)
+    {
+        isMoving = true;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = t * t * (3f - 2f * t);
+            transform.position = Vector3.Lerp(startPos, targetPos, eased);
+            yield return null;
+        }
+
+        transform.position = targetPos;
+        isMoving = false;
+        moveCoroutine = null;
+
+        if (!deathHandled)
+            CompleteArrivalAtCell(cell);
+    }
+
+    private void CompleteArrivalAtCell(Vector2Int cell)
+    {
+        if (GridControler.Instance != null)
+        {
             TileClick enteredTile = GridControler.Instance.GetTile(cell);
             if (enteredTile != null && enteredTile.hasTrap)
             {
@@ -122,11 +197,9 @@ public class Unit : MonoBehaviour
             }
         }
 
-        // Comprobar el daño de las zonas de Fuego.
         EffectZone.CheckFireMovement(this, cell);
         if (deathHandled) return;
 
-        // Comprobar la pasiva del Heraldo.
         CheckHeraldoReaction();
     }
 
@@ -136,17 +209,25 @@ public class Unit : MonoBehaviour
             return;
 
         int remainingDamage = dmg;
+        int absorbed = 0;
 
         if (shield > 0)
         {
-            int absorbed = Mathf.Min(shield, remainingDamage);
-
+            absorbed = Mathf.Min(shield, remainingDamage);
             shield -= absorbed;
             remainingDamage -= absorbed;
         }
 
         health -= remainingDamage;
         BattleLogUI.Log($"{CleanUnitName()} recibió {dmg} de daño ({Mathf.Max(0, health)}/{maxHealth}).", GetLogCategory());
+        AudioManager.Play(AudioManager.SfxType.Hit);
+
+        TriggerSpriteFeedback(new Color(1f, 0.34f, 0.34f, 1f), shake: true);
+
+        if (absorbed > 0 && remainingDamage == 0)
+            FloatingCombatTextUI.Spawn(transform.position, $"Escudo -{absorbed}", new Color(0.45f, 0.88f, 1f, 1f));
+        else
+            FloatingCombatTextUI.Spawn(transform.position, $"-{dmg}", new Color(1f, 0.38f, 0.38f, 1f));
 
         if (health <= 0)
         {
@@ -155,15 +236,101 @@ public class Unit : MonoBehaviour
         }
     }
 
+    public void PlayAttackLunge(Vector3 targetWorldPos)
+    {
+        if (deathHandled || mainSpriteRenderer == null || !gameObject.activeInHierarchy)
+            return;
+
+        if (lungeCoroutine != null)
+            StopCoroutine(lungeCoroutine);
+
+        lungeCoroutine = StartCoroutine(LungeRoutine(targetWorldPos));
+    }
+
+    private IEnumerator LungeRoutine(Vector3 targetWorldPos)
+    {
+        Vector3 dir = targetWorldPos - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.01f)
+            dir = transform.right;
+        dir.Normalize();
+
+        Vector3 peakPos = originalSpriteLocalPos + mainSpriteRenderer.transform.parent.InverseTransformDirection(dir) * 0.28f;
+        float outTime = 0.07f;
+        float elapsed = 0f;
+
+        while (elapsed < outTime)
+        {
+            elapsed += Time.deltaTime;
+            mainSpriteRenderer.transform.localPosition = Vector3.Lerp(originalSpriteLocalPos, peakPos, Mathf.Clamp01(elapsed / outTime));
+            yield return null;
+        }
+
+        float backTime = 0.11f;
+        elapsed = 0f;
+        while (elapsed < backTime)
+        {
+            elapsed += Time.deltaTime;
+            mainSpriteRenderer.transform.localPosition = Vector3.Lerp(peakPos, originalSpriteLocalPos, Mathf.Clamp01(elapsed / backTime));
+            yield return null;
+        }
+
+        mainSpriteRenderer.transform.localPosition = originalSpriteLocalPos;
+        lungeCoroutine = null;
+    }
+
+    private void TriggerSpriteFeedback(Color flashColor, bool shake)
+    {
+        if (mainSpriteRenderer == null || !gameObject.activeInHierarchy)
+            return;
+
+        if (flashCoroutine != null)
+            StopCoroutine(flashCoroutine);
+
+        flashCoroutine = StartCoroutine(FlashAndShakeRoutine(flashColor, shake));
+    }
+
+    private IEnumerator FlashAndShakeRoutine(Color flashColor, bool shake)
+    {
+        mainSpriteRenderer.color = flashColor;
+        float duration = 0.18f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            mainSpriteRenderer.color = Color.Lerp(flashColor, originalSpriteColor, t);
+
+            if (shake && lungeCoroutine == null)
+            {
+                float offset = Mathf.Sin(t * Mathf.PI * 5f) * 0.08f * (1f - t);
+                mainSpriteRenderer.transform.localPosition = originalSpriteLocalPos + new Vector3(offset, 0f, 0f);
+            }
+
+            yield return null;
+        }
+
+        mainSpriteRenderer.color = originalSpriteColor;
+        if (shake && lungeCoroutine == null)
+            mainSpriteRenderer.transform.localPosition = originalSpriteLocalPos;
+
+        flashCoroutine = null;
+    }
+
     private void HandleDeath()
     {
         if (deathHandled)
             return;
 
         deathHandled = true;
+        AudioManager.Play(AudioManager.SfxType.Death);
 
         Debug.Log($"{gameObject.name} ha sido derrotado");
         BattleLogUI.Log($"{CleanUnitName()} fue derrotado.", BattleLogUI.LogCategory.System);
+
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
 
         if (GridControler.Instance != null)
         {
@@ -178,6 +345,30 @@ public class Unit : MonoBehaviour
         if (this is Commander && TurnManager.Instance != null)
         {
             TurnManager.Instance.NotifyCommanderDefeated(owner);
+        }
+
+        if (gameObject.activeInHierarchy && mainSpriteRenderer != null)
+            StartCoroutine(DeathFadeRoutine());
+        else
+            Destroy(gameObject);
+    }
+
+    private IEnumerator DeathFadeRoutine()
+    {
+        float duration = 0.25f;
+        float elapsed = 0f;
+        Color startCol = mainSpriteRenderer.color;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            if (mainSpriteRenderer != null)
+            {
+                mainSpriteRenderer.color = new Color(startCol.r, startCol.g, startCol.b, 1f - t);
+                mainSpriteRenderer.transform.localScale = Vector3.Lerp(originalSpriteLocalScale, originalSpriteLocalScale * 0.72f, t);
+            }
+            yield return null;
         }
 
         Destroy(gameObject);
@@ -301,22 +492,7 @@ public class Unit : MonoBehaviour
 
     public void ForceKill()
     {
-        if (deathHandled)
-            return;
-
-        deathHandled = true;
-        health = 0;
-
-        if (GridControler.Instance != null)
-            GridControler.Instance.ClearCellIfUnit(currentCell, gameObject);
-
-        if (owner != null)
-            owner.UnregisterUnit(gameObject);
-
-        if (this is Commander && TurnManager.Instance != null)
-            TurnManager.Instance.NotifyCommanderDefeated(owner);
-
-        Destroy(gameObject);
+        HandleDeath();
     }
 
     public void Heal(int amount)
@@ -324,10 +500,15 @@ public class Unit : MonoBehaviour
         if (amount <= 0 || deathHandled)
             return;
 
+        int before = health;
         health = Mathf.Min(health + amount, maxHealth);
+        int gained = Mathf.Max(0, health - before);
 
         Debug.Log($"{name} ahora tiene {health}/{maxHealth} de vida.");
         BattleLogUI.Log($"{CleanUnitName()} recuperó {amount} de vida.", GetLogCategory());
+        AudioManager.Play(AudioManager.SfxType.Heal);
+        TriggerSpriteFeedback(new Color(0.55f, 1f, 0.65f, 1f), shake: false);
+        FloatingCombatTextUI.Spawn(transform.position, $"+{gained} HP", new Color(0.36f, 0.96f, 0.56f, 1f));
     }
 
     public void AddShield(int amount)
@@ -339,6 +520,9 @@ public class Unit : MonoBehaviour
 
         Debug.Log($"{name} recibió {amount} de escudo. Escudo actual: {shield}");
         BattleLogUI.Log($"{CleanUnitName()} ganó +{amount} escudo.", GetLogCategory());
+        AudioManager.Play(AudioManager.SfxType.Shield);
+        TriggerSpriteFeedback(new Color(0.65f, 0.92f, 1f, 1f), shake: false);
+        FloatingCombatTextUI.Spawn(transform.position, $"+{amount} Escudo", new Color(0.45f, 0.88f, 1f, 1f));
     }
 
     public IEnumerator ForcedMoveTo(

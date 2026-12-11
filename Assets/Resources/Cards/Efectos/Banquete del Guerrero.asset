@@ -16,7 +16,7 @@ MonoBehaviour:
   type: 1
   image: {fileID: 21300000, guid: f1b3b658d02d6a549ad5089360c1f9a1, type: 3}
   cost: 5
-  description: 
+  description: Cura 7 HP a un aliado cercano (alcance 1).
   effectType: 2
   elements: 0
   targetElement: 0

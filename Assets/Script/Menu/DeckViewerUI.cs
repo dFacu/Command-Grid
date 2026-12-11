@@ -59,6 +59,20 @@ public class DeckViewerUI : MonoBehaviour
         PopulateDeck(preset.deckName, preset.cards);
     }
 
+    public void OpenCombinedPresets(DeckPresetSO first, DeckPresetSO second, Action onClosed = null)
+    {
+        if (first == null || second == null || first == second)
+            return;
+
+        onClosedCallback = onClosed;
+
+        if (panelRoot != null)
+            panelRoot.SetActive(true);
+
+        List<CardSO> combined = DeckRules.CombineDecks(first, second);
+        PopulateDeck($"{first.deckName} + {second.deckName}", combined);
+    }
+
     public void Close()
     {
         if (panelRoot != null)

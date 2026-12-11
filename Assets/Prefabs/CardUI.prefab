@@ -340,8 +340,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 69731e68ee9eb86478c858574dc804a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CardMovement
-  selectScale: 1.52
-  hoverLiftY: 78
+  selectScale: 1.92
+  hoverLiftY: 192
   cardPlay: {x: 0, y: 800}
   playPosition: {x: 600, y: 200, z: 0}
   glowEffect: {fileID: 4422907717748857627}

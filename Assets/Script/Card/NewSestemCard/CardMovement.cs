@@ -1,8 +1,14 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
+public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
 {
+    private static readonly List<CardMovement> AllCards = new List<CardMovement>();
+    public static CardMovement ActiveTeleportCard { get; private set; }
+    public static bool IsTeleportSelectingDestination => ActiveTeleportCard != null;
+
     private RectTransform rectTransform;
     private Canvas canvas;
     private RectTransform canvasRectTranform;
@@ -11,8 +17,8 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     private Quaternion originalRotation;
     private Vector3 originalPosition;
 
-    [SerializeField] private float selectScale = 1.52f;
-    [SerializeField] private float hoverLiftY = 78f;
+    [SerializeField] private float selectScale = 1.92f;
+    [SerializeField] private float hoverLiftY = 192f;
     [SerializeField] private Vector2 cardPlay;
     [SerializeField] private Vector3 playPosition;
     [SerializeField] private GameObject glowEffect;
@@ -30,9 +36,15 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     [SerializeField] private GridControler gridManager;
 
     private Unit teleportTarget;
+    private bool isTouchInspectActive;
+    private bool draggedSincePress;
+    private Vector2 pressScreenPos;
 
     void Awake()
     {
+        if (!AllCards.Contains(this))
+            AllCards.Add(this);
+
         rectTransform = GetComponent<RectTransform>();
         canvas = GetComponentInParent<Canvas>();
 
@@ -49,6 +61,61 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         updatePlayPostion();
 
         gridManager = FindAnyObjectByType<GridControler>();
+    }
+
+    private void OnDestroy()
+    {
+        AllCards.Remove(this);
+        if (ActiveTeleportCard == this)
+            ActiveTeleportCard = null;
+    }
+
+    public static void CancelActiveTeleport()
+    {
+        if (ActiveTeleportCard == null)
+            return;
+
+        CardMovement card = ActiveTeleportCard;
+        card.teleportTarget = null;
+        ActiveTeleportCard = null;
+        CombatToastUI.Show("Teletransporte cancelado.", false);
+        card.TransitionToState0();
+    }
+
+    private static void ClearOtherTouchInspected(CardMovement except)
+    {
+        for (int i = AllCards.Count - 1; i >= 0; i--)
+        {
+            CardMovement other = AllCards[i];
+            if (other != null && other != except && other.currentState == 1 && other.isTouchInspectActive)
+            {
+                other.TransitionToState0();
+            }
+        }
+    }
+
+    private static bool IsTouchPointer(PointerEventData eventData)
+    {
+        return Input.touchCount > 0 || (eventData != null && eventData.pointerId >= 0);
+    }
+
+    private Vector2 GetPointerScreenPos()
+    {
+        if (Input.touchCount > 0)
+            return Input.GetTouch(0).position;
+
+        return Input.mousePosition;
+    }
+
+    private float GetNormalizedPlayThresholdY()
+    {
+        float ratio = cardPlayDivider != 0 ? (cardPlayMultiplier / cardPlayDivider) : 0.25f;
+        return Screen.height * Mathf.Clamp(ratio, 0.1f, 0.6f);
+    }
+
+    private bool IsPointerDownNow()
+    {
+        return Input.GetMouseButton(0) || Input.touchCount > 0;
     }
 
     private bool CanInteractWithCards()
@@ -78,6 +145,17 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             return;
         }
 
+        // En táctil, cerrar la vista ampliada si se toca fuera de la carta
+        if (currentState == 1 && isTouchInspectActive && Input.GetMouseButtonDown(0))
+        {
+            if (!RectTransformUtility.RectangleContainsScreenPoint(rectTransform, GetPointerScreenPos(),
+                canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null))
+            {
+                TransitionToState0();
+                return;
+            }
+        }
+
         switch (currentState)
         {
             case 1:
@@ -85,7 +163,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 break;
             case 2:
                 HandleDragState();
-                if (!Input.GetMouseButton(0)) //Check if mouse button is released
+                if (!IsPointerDownNow())
                 {
                     TransitionToState0();
                 }
@@ -102,38 +180,42 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
     private void TransitionToState0()
     {
         currentState = 0;
+        isTouchInspectActive = false;
+        if (ActiveTeleportCard == this)
+            ActiveTeleportCard = null;
 
-        rectTransform.localScale = originalScale; //Reset Scale
-        rectTransform.localRotation = originalRotation; //Reset Rotation
-        rectTransform.localPosition = originalPosition; //Reset Position
+        rectTransform.localScale = originalScale;
+        rectTransform.localRotation = originalRotation;
+        rectTransform.localPosition = originalPosition;
 
         if (glowEffect != null)
-            glowEffect.SetActive(false); //Disable glow effect
+            glowEffect.SetActive(false);
 
         if (playArrow != null)
-            playArrow.SetActive(false); //Disable playArrow
+            playArrow.SetActive(false);
 
         GridCellHighlighter.ClearCardPreview();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (!CanInteractWithCards())
+        if (!CanInteractWithCards() || IsTouchPointer(eventData))
             return;
 
         if (currentState == 0)
         {
-            originalPosition = rectTransform.localPosition;
-            originalRotation = rectTransform.localRotation;
-            originalScale = rectTransform.localScale;
+            CaptureRestPose();
             transform.SetAsLastSibling();
-
+            AudioManager.Play(AudioManager.SfxType.Hover, 0.45f);
             currentState = 1;
         }
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        if (IsTouchPointer(eventData) || isTouchInspectActive)
+            return;
+
         if (currentState == 1)
         {
             TransitionToState0();
@@ -145,17 +227,41 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (!CanInteractWithCards())
             return;
 
-        if (currentState == 1)
-        {
-            CardUI card = GetComponent<CardUI>();
-            int cost = GetCurrentCardCost(card);
-            if (Manager.Instance != null && Manager.Instance.player != null &&
-                Manager.Instance.player.currentPoints < cost)
-            {
-                CombatToastUI.Show($"Puntos insuficientes ({Manager.Instance.player.currentPoints}/{cost} PC).");
-            }
+        draggedSincePress = false;
+        pressScreenPos = eventData != null ? eventData.position : GetPointerScreenPos();
 
+        bool isTouch = IsTouchPointer(eventData);
+
+        if (currentState == 0)
+        {
+            CaptureRestPose();
+            transform.SetAsLastSibling();
+            AudioManager.Play(AudioManager.SfxType.Hover, 0.45f);
+            currentState = 1;
+            isTouchInspectActive = isTouch;
+            if (isTouch)
+                ClearOtherTouchInspected(this);
+        }
+
+        CardUI card = GetComponent<CardUI>();
+        NotifyWhyCardCantPlay(card);
+
+        // En mouse de escritorio pasar directo al estado de arrastre; en táctil esperar a que deslice o toque de nuevo.
+        if (!isTouch && currentState == 1)
+        {
             currentState = 2;
+        }
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        if (!CanInteractWithCards())
+            return;
+
+        // En táctil: primer toque deja la carta ampliada para leer; segundo toque sin arrastrar la guarda.
+        if (IsTouchPointer(eventData) && currentState == 1 && !draggedSincePress)
+        {
+            isTouchInspectActive = true;
         }
     }
 
@@ -164,13 +270,23 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (!CanInteractWithCards())
             return;
 
+        Vector2 currentPos = eventData != null ? eventData.position : GetPointerScreenPos();
+        if (Vector2.Distance(pressScreenPos, currentPos) > 10f)
+        {
+            draggedSincePress = true;
+            if (currentState == 1)
+            {
+                isTouchInspectActive = false;
+                currentState = 2;
+            }
+        }
+
         if (currentState == 2)
         {
             CardUI card = GetComponent<CardUI>();
-
             if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
             {
-                if (Input.mousePosition.y > cardPlay.y)
+                if (GetPointerScreenPos().y > GetNormalizedPlayThresholdY())
                 {
                     currentState = 3;
                     if (playArrow != null)
@@ -178,6 +294,57 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                     rectTransform.localPosition = Vector3.Lerp(rectTransform.position, playPosition, lerpFactor);
                 }
             }
+        }
+    }
+
+    private void CaptureRestPose()
+    {
+        originalPosition = rectTransform.localPosition;
+        originalRotation = rectTransform.localRotation;
+        originalScale = rectTransform.localScale;
+    }
+
+    private void NotifyWhyCardCantPlay(CardUI card)
+    {
+        if (card == null || card.cardData == null || Manager.Instance == null || Manager.Instance.player == null)
+            return;
+
+        PlayerResources player = Manager.Instance.player;
+        int cost = GetCurrentCardCost(card);
+
+        if (player.currentPoints < cost)
+        {
+            CombatToastUI.Show($"Puntos insuficientes ({player.currentPoints}/{cost} PC).");
+            return;
+        }
+
+        bool needsSource = card.cardData.effectType != EffectType.SpawnUnit &&
+                           card.cardData.effectType != EffectType.Petrify;
+        if (!needsSource)
+            return;
+
+        Unit sourceUnit = player.selectedUnit;
+        if (sourceUnit == null)
+        {
+            CombatToastUI.Show("Debés seleccionar una unidad aliada para usar esta carta.");
+            return;
+        }
+
+        if (sourceUnit.isPetrified)
+        {
+            CombatToastUI.Show("La unidad seleccionada está petrificada y no puede usar cartas.");
+            return;
+        }
+
+        if (sourceUnit.isBulwarkProtected)
+        {
+            CombatToastUI.Show("La unidad seleccionada está bajo Baluarte Absoluto.");
+            return;
+        }
+
+        if (!sourceUnit.CanUseCardElement(card.cardData))
+        {
+            CombatToastUI.Show($"La unidad seleccionada no domina el elemento ({card.cardData.elements}).");
         }
     }
 
@@ -197,18 +364,19 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
     private void HandleDragState()
     {
-        CardUI card = GetComponent<CardUI>();
+        rectTransform.localScale = Vector3.Lerp(rectTransform.localScale, originalScale, lerpFactor * 1.6f);
 
+        CardUI card = GetComponent<CardUI>();
         if (GetCurrentCardCost(card) <= Manager.Instance.player.currentPoints)
         {
-            //Set the card's rotation to zero
             rectTransform.localRotation = Quaternion.identity;
-            rectTransform.position = Vector3.Lerp(rectTransform.position, Input.mousePosition, lerpFactor);
+            rectTransform.position = Vector3.Lerp(rectTransform.position, GetPointerScreenPos(), lerpFactor);
         }
     }
 
     private void HandlePlayState()
     {
+        rectTransform.localScale = originalScale;
         rectTransform.localPosition = playPosition;
         rectTransform.localRotation = Quaternion.identity;
 
@@ -218,12 +386,12 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             ? Manager.Instance.player.selectedUnit
             : null;
 
-        TileClick hoveredTile = RaycastTileUnderCursor(out Unit hoveredUnit);
+        TileClick hoveredTile = RaycastTileUnderCursor(out _);
         GridCellHighlighter.SetCardPreview(previewCard, previewSource, hoveredTile, null);
 
-        if (!Input.GetMouseButton(0))
+        if (!IsPointerDownNow())
         {
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            Ray ray = Camera.main.ScreenPointToRay(GetPointerScreenPos());
             RaycastHit hit;
 
             if (Physics.Raycast(ray, out hit))
@@ -241,20 +409,31 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
                 if (card != null && card.effectType == EffectType.Teleport)
                 {
-                    if (target == null)
+                    Unit sourceTp = Manager.Instance.player.selectedUnit;
+                    int tpCost = sourceTp != null ? sourceTp.GetCardCost(card) : card.cost;
+
+                    if (Manager.Instance.player.currentPoints < tpCost)
                     {
-                        Debug.Log("Primero seleccioná la unidad que querés teletransportar.");
-                        CombatToastUI.Show("Primero seleccioná la unidad que querés teletransportar.");
+                        CombatToastUI.Show("No tenés suficientes puntos para jugar esta carta.");
+                        TransitionToState0();
+                        return;
+                    }
+
+                    if (!CardExecutor.Instance.CanPrepareTeleport(card, target, Manager.Instance.player, sourceTp))
+                    {
                         TransitionToState0();
                         return;
                     }
 
                     teleportTarget = target;
                     currentState = 4;
+                    ActiveTeleportCard = this;
+                    if (playArrow != null)
+                        playArrow.SetActive(false);
 
                     string cleanTarget = target.name.Replace("(Clone)", "").Trim();
                     Debug.Log($"Unidad seleccionada: {teleportTarget.name}. Ahora elegí el destino.");
-                    CombatToastUI.Show($"Elegí destino para {cleanTarget} (clic derecho cancela).", false);
+                    CombatToastUI.Show($"Elegí destino para {cleanTarget}.", false);
                     GridCellHighlighter.SetCardPreview(card, previewSource, hoveredTile, teleportTarget);
 
                     return;
@@ -263,7 +442,6 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 if (card != null)
                 {
                     Unit sourceUnit = Manager.Instance.player.selectedUnit;
-
                     int finalCost = sourceUnit != null
                         ? sourceUnit.GetCardCost(card)
                         : card.cost;
@@ -300,7 +478,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             TransitionToState0();
         }
 
-        if (Input.mousePosition.y < cardPlay.y)
+        if (GetPointerScreenPos().y < GetNormalizedPlayThresholdY())
         {
             currentState = 2;
             if (playArrow != null)
@@ -311,41 +489,41 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
     private void HandleTeleportDestinationState()
     {
+        ActiveTeleportCard = this;
+        rectTransform.localScale = Vector3.Lerp(rectTransform.localScale, originalScale * 1.15f, lerpFactor * 2f);
+        rectTransform.localPosition = Vector3.Lerp(rectTransform.localPosition, originalPosition + new Vector3(0f, 60f, 0f), lerpFactor * 2f);
+        rectTransform.localRotation = Quaternion.identity;
+
+        if (glowEffect != null)
+            glowEffect.SetActive(true);
+
+        if (playArrow != null)
+            playArrow.SetActive(false);
+
         CardUI cardUI = GetComponent<CardUI>();
         CardSO card = cardUI != null ? cardUI.cardData : null;
         Unit sourceUnit = Manager.Instance != null && Manager.Instance.player != null
             ? Manager.Instance.player.selectedUnit
             : null;
 
-        // Permitir cancelar el teletransporte con clic derecho o Escape.
         if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
         {
-            teleportTarget = null;
-            CombatToastUI.Show("Teletransporte cancelado.", false);
-            TransitionToState0();
+            CancelActiveTeleport();
             return;
         }
 
         TileClick hoveredTile = RaycastTileUnderCursor(out _);
         GridCellHighlighter.SetCardPreview(card, sourceUnit, hoveredTile, teleportTarget);
 
-        // Esperar a que el jugador termine de seleccionar una casilla.
-        if (!Input.GetMouseButtonUp(0))
+        bool releasedTap = Input.GetMouseButtonUp(0) ||
+                           (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Ended);
+        if (!releasedTap)
             return;
 
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        RaycastHit hit;
-
-        if (!Physics.Raycast(ray, out hit))
+        if (IsPointerOverBlockingUI())
             return;
 
-        TileClick destination = hit.collider.GetComponentInParent<TileClick>();
-        if (destination == null)
-        {
-            Unit hitUnit = hit.collider.GetComponentInParent<Unit>();
-            if (hitUnit != null && GridControler.Instance != null)
-                destination = GridControler.Instance.GetTile(hitUnit.currentCell);
-        }
+        TileClick destination = RaycastTileUnderCursor(out _);
 
         if (destination == null)
         {
@@ -357,6 +535,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (card == null || teleportTarget == null || sourceUnit == null)
         {
             teleportTarget = null;
+            ActiveTeleportCard = null;
             TransitionToState0();
             return;
         }
@@ -368,6 +547,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             Debug.Log("No tenés suficientes puntos para jugar esta carta.");
             CombatToastUI.Show("No tenés suficientes puntos para jugar esta carta.");
             teleportTarget = null;
+            ActiveTeleportCard = null;
             TransitionToState0();
             return;
         }
@@ -384,6 +564,7 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (ejecutada)
         {
             teleportTarget = null;
+            ActiveTeleportCard = null;
             CompletePlayedCard(card, sourceUnit, finalCost);
         }
         else
@@ -392,28 +573,82 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         }
     }
 
+    private bool IsPointerOverBlockingUI()
+    {
+        if (EventSystem.current == null)
+            return false;
+
+        PointerEventData eventData = new PointerEventData(EventSystem.current)
+        {
+            position = GetPointerScreenPos()
+        };
+
+        List<RaycastResult> results = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(eventData, results);
+
+        for (int i = 0; i < results.Count; i++)
+        {
+            GameObject hitObj = results[i].gameObject;
+            if (hitObj == null || hitObj == gameObject || hitObj.transform.IsChildOf(transform))
+                continue;
+
+            if (!(results[i].module is GraphicRaycaster))
+                continue;
+
+            // Ignorar fondos o imágenes decorativas (como FondoCanvas/Image); bloquear solo si hay UI interactiva.
+            if (hitObj.GetComponentInParent<Selectable>() != null ||
+                hitObj.GetComponentInParent<IPointerClickHandler>() != null ||
+                hitObj.GetComponentInParent<IDragHandler>() != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private TileClick RaycastTileUnderCursor(out Unit hitUnit)
     {
         hitUnit = null;
         if (Camera.main == null)
             return null;
 
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        if (!Physics.Raycast(ray, out RaycastHit hit))
+        Ray ray = Camera.main.ScreenPointToRay(GetPointerScreenPos());
+        RaycastHit[] hits = Physics.RaycastAll(ray);
+        if (hits == null || hits.Length == 0)
             return null;
 
-        TileClick tile = hit.collider.GetComponentInParent<TileClick>();
-        hitUnit = hit.collider.GetComponentInParent<Unit>();
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-        if (tile == null && hitUnit != null && GridControler.Instance != null)
-            tile = GridControler.Instance.GetTile(hitUnit.currentCell);
+        TileClick firstTile = null;
+        Unit firstUnit = null;
 
-        return tile;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null)
+                continue;
+
+            if (firstTile == null)
+                firstTile = col.GetComponentInParent<TileClick>();
+
+            if (firstUnit == null)
+                firstUnit = col.GetComponentInParent<Unit>();
+        }
+
+        hitUnit = firstUnit;
+        if (firstTile == null && firstUnit != null && GridControler.Instance != null)
+            firstTile = GridControler.Instance.GetTile(firstUnit.currentCell);
+
+        return firstTile;
     }
 
     private void CompletePlayedCard(CardSO card, Unit sourceUnit, int finalCost)
     {
         GridCellHighlighter.ClearCardPreview();
+        AudioManager.Play(AudioManager.SfxType.CardPlay);
+        if (ActiveTeleportCard == this)
+            ActiveTeleportCard = null;
 
         Manager.Instance.player.SpendPoints(finalCost);
 
@@ -450,7 +685,6 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         if (cardPlayDivider != 0 && canvasRectTranform != null)
         {
             float segment = cardPlayMultiplier / cardPlayDivider;
-
             cardPlay.y = canvasRectTranform.rect.height * segment;
         }
     }
@@ -461,7 +695,6 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
         {
             float segmentX = playPositionXMultiplier / playPositionXDivider;
             float segmentY = playPositionYMultiplier / playPositionYDivider;
-
             playPosition.x = canvasRectTranform.rect.width * segmentX;
             playPosition.y = canvasRectTranform.rect.height * segmentY;
         }
@@ -473,7 +706,6 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
             return 0;
 
         Unit sourceUnit = Manager.Instance.player.selectedUnit;
-
         return sourceUnit != null
             ? sourceUnit.GetCardCost(card.cardData)
             : card.cardData.cost;

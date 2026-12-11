@@ -126,6 +126,8 @@ public class GridControler : MonoBehaviour
         {
             unitComp.currentCell = gridPosition;
             unitComp.Initialize(owner);
+            if (!(unitComp is Commander))
+                AudioManager.Play(AudioManager.SfxType.Summon);
         }
 
         // Determinar hacia dónde mira según quién invoca
