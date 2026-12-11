@@ -31,4 +31,4 @@ MonoBehaviour:
   excludedElement: 3
   prefab: {fileID: 7292251082018233747, guid: ad80142444ff24046a05f0c102f5ef21, type: 3}
   rarity: Rara
-  particlePrefab: {fileID: 1172081452124834319, guid: ac009bb7498fcfb4b96614c4fd1f735c, type: 3}
+  particlePrefab: {fileID: 5137123306192418792, guid: 5a8d99fb95262ea458a7b580f2a1611c, type: 3}
