@@ -62,16 +62,16 @@ public class BoardTooltipUI : MonoBehaviour
             return;
         }
 
-        Vector2 pointerPos = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+        Vector2 pointerPos = GameInput.PointerScreenPosition;
 
-        if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
+        if (GameInput.WasPrimaryPressedThisFrame)
         {
             isLongPressing = true;
             longPressStartPos = pointerPos;
             longPressTimer = 0f;
             if (isShowing) Hide();
         }
-        else if (Input.GetMouseButton(0) || Input.touchCount > 0)
+        else if (GameInput.IsPrimaryPressed)
         {
             if (Vector2.Distance(longPressStartPos, pointerPos) > 14f)
             {
@@ -89,7 +89,7 @@ public class BoardTooltipUI : MonoBehaviour
             longPressTimer = 0f;
         }
 
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        if (GameInput.IsPointerOverBlockingUI(pointerPos))
         {
             ResetHover();
             return;
@@ -113,9 +113,9 @@ public class BoardTooltipUI : MonoBehaviour
             return;
         }
 
-        bool rightClicked = Input.GetMouseButtonDown(1);
+        bool rightClicked = GameInput.WasSecondaryPressedThisFrame;
         bool touchLongPressed = isLongPressing && longPressTimer >= longPressDelay;
-        bool mouseHoverAllowed = Input.touchCount == 0 && Input.mousePresent;
+        bool mouseHoverAllowed = !GameInput.IsTouchActive && GameInput.HasMousePresent;
 
         if (cellCoords != lastHoveredCell)
         {
@@ -174,7 +174,7 @@ public class BoardTooltipUI : MonoBehaviour
         if (mainCamera == null)
             return false;
 
-        Vector2 rayPos = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+        Vector2 rayPos = GameInput.PointerScreenPosition;
         Ray ray = mainCamera.ScreenPointToRay(rayPos);
         if (!Physics.Raycast(ray, out RaycastHit hit))
             return false;

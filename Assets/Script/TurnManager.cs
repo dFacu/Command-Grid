@@ -101,7 +101,7 @@ public class TurnManager : MonoBehaviour
         if (IsGameOver)
             return;
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (GameInput.WasEscapePressedThisFrame)
         {
             TogglePause();
             return;

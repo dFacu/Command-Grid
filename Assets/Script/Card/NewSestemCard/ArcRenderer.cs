@@ -32,7 +32,7 @@ public class ArcRenderer : MonoBehaviour
 
     void Update()
     {
-        Vector3 mousePos = Input.mousePosition;
+        Vector3 mousePos = GameInput.PointerScreenPosition;
 
         mousePos.z = 0;
 

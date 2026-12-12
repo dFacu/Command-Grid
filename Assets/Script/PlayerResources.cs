@@ -15,6 +15,9 @@ public class PlayerResources : MonoBehaviour
 
     public List<GameObject> units = new List<GameObject>();
 
+    [Header("HUD de Jugador")]
+    [SerializeField] private TMPro.TextMeshProUGUI playerNameHudText;
+
     private void Awake()
     {
         // Evitar que el PlayerResources de la IA pise el singleton del jugador.
@@ -22,6 +25,26 @@ public class PlayerResources : MonoBehaviour
         {
             Instance = this;
         }
+
+        if (ownerType == Owner.Player)
+        {
+            SyncPlayerProfileName();
+        }
+    }
+
+    public void SyncPlayerProfileName()
+    {
+        ownerName = PlayerProfileService.GetPlayerName();
+
+        if (playerNameHudText == null)
+        {
+            GameObject hudNameObj = GameObject.Find("Canvas/Panel/Panel-name/Text (TMP)");
+            if (hudNameObj != null)
+                playerNameHudText = hudNameObj.GetComponent<TMPro.TextMeshProUGUI>();
+        }
+
+        if (playerNameHudText != null)
+            playerNameHudText.text = ownerName;
     }
 
     public void SelectUnit(Unit unit)
