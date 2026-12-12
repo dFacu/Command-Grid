@@ -157,7 +157,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 28, y: -22}
-  m_SizeDelta: {x: 523.7137, y: 73.0763}
+  m_SizeDelta: {x: 460, y: 68}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &6554092
 MonoBehaviour:
@@ -1706,7 +1706,7 @@ RectTransform:
   m_GameObject: {fileID: 207145557}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9174144, y: 0.9174144, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 790253004}
@@ -7186,7 +7186,7 @@ RectTransform:
   m_GameObject: {fileID: 961746872}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9870552, y: 0.9870552, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1459276170}
@@ -7663,7 +7663,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 39.85
+  m_fontSize: 33.05
   m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -11354,6 +11354,7 @@ GameObject:
   - component: {fileID: 1686026349}
   - component: {fileID: 1686026348}
   - component: {fileID: 1686026347}
+  - component: {fileID: 1686026350}
   m_Layer: 0
   m_Name: Canvas
   m_TagString: Untagged
@@ -11424,7 +11425,7 @@ MonoBehaviour:
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 1
+  m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -11454,6 +11455,32 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &1686026350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1686026345}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de3dedf4592d7ba42a0db0c68b9472e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResponsiveCanvasAdapter
+  canvasScaler: {fileID: 1686026348}
+  desktopMatch: 0.5
+  mobileWideMatch: 0.35
+  mobileAspectThreshold: 1.86
+  autoFitPanels:
+  - {fileID: 961746873}
+  - {fileID: 207145558}
+  - {fileID: 667909604}
+  - {fileID: 421684188}
+  - {fileID: 433847373}
+  maxPanelHeightOccupancy: 0.94
+  maxPanelWidthOccupancy: 0.95
+  safeAreaEdgePanels:
+  - {fileID: 6554091}
 --- !u!1 &1691443948
 GameObject:
   m_ObjectHideFlags: 0
