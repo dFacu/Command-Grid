@@ -74,6 +74,12 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
         if (CardMovement.IsTeleportSelectingDestination)
             return;
 
+        if (UnitReserveController.IsSelectingSpawnTile)
+        {
+            UnitReserveController.Instance.TryCompleteSpawnOnTile(this);
+            return;
+        }
+
         if (TurnManager.Instance != null)
         {
             if (TurnManager.Instance.IsGameOver ||

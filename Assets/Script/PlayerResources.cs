@@ -174,9 +174,15 @@ public class PlayerResources : MonoBehaviour
         }
         else
         {
-            currentPoints += 2;
+            int summonedBonus = Mathf.Min(3, CountSummonedUnits());
+            currentPoints += 2 + summonedBonus;
             if (currentPoints > maxPoints)
                 currentPoints = maxPoints;
+
+            if (summonedBonus > 0 && ownerType == Owner.Player)
+            {
+                BattleLogUI.Log($"{ownerName} recibe +{summonedBonus} PC por unidades en campo.", BattleLogUI.LogCategory.System);
+            }
         }
 
         // Pasivas que se activan al comenzar el turno.
@@ -203,6 +209,20 @@ public class PlayerResources : MonoBehaviour
         }
 
         Debug.Log($"Turno {turnNumber} de {ownerName}: {currentPoints} PC disponibles");
+    }
+
+    public int CountSummonedUnits()
+    {
+        Unit commander = GetCommanderUnit();
+        int count = 0;
+        for (int i = 0; i < units.Count; i++)
+        {
+            if (units[i] == null) continue;
+            Unit u = units[i].GetComponent<Unit>();
+            if (u != null && u != commander && u.health > 0)
+                count++;
+        }
+        return count;
     }
 
     public bool SpendPoints(int cost)

@@ -38,9 +38,15 @@ public class DeckManager : MonoBehaviour
         if (handManager != null)
             handManager.BattleSetup(maxHandSize);
 
+        List<CardSO> drawCards = allCards;
+        if (UnitReserveController.Instance != null)
+        {
+            drawCards = UnitReserveController.Instance.ExtractUnitsFromDeck(allCards);
+        }
+
         if (drawPileManager != null)
         {
-            drawPileManager.MakeDrawPile(allCards);
+            drawPileManager.MakeDrawPile(drawCards);
             drawPileManager.BattleSetup(startingHandSize, maxHandSize);
         }
     }

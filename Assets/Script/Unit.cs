@@ -66,6 +66,14 @@ public class Unit : MonoBehaviour
         health = maxHealth;
         CacheMainSprite();
 
+        if (GetComponent<SpriteBillboard>() == null)
+            gameObject.AddComponent<SpriteBillboard>();
+
+        // Limpiar barras de vida flotantes sobre el tablero (la vida se ve en el HUD y panel de unidades).
+        Canvas worldHpCanvas = GetComponentInChildren<Canvas>(true);
+        if (worldHpCanvas != null)
+            worldHpCanvas.gameObject.SetActive(false);
+
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {

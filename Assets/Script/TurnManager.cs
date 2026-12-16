@@ -226,6 +226,9 @@ public class TurnManager : MonoBehaviour
         turnTimer = turnDuration;
         lastTimerBeepSecond = -1;
         GridCellHighlighter.RefreshBoardVisuals();
+
+        if (BoardCameraController.Instance != null)
+            BoardCameraController.Instance.ResetToPlayerSide();
     }
 
     public void StartEnemyTurn()
