@@ -37,7 +37,9 @@ public enum EffectType
     Teleport,
     Ascension,
     TeamHeal,
-    AbsoluteBulwark
+    AbsoluteBulwark,
+    Obstacle,
+    Earthquake
 }
 public enum Element
 {
@@ -54,7 +56,8 @@ public enum AreaShape
     Single,
     Cross,
     Square,
-    Circle
+    Circle,
+    Line3
 }
 
 [CreateAssetMenu(fileName = "NewCard", menuName = "Card/Base")]

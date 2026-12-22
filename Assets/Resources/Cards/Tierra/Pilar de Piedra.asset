@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: Pilar de Piedra
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: Pilar de Piedra
+  type: 1
+  image: {fileID: 21300000, guid: 5e5cdda0e3e25c143a3b6ad6c14ee5ce, type: 3}
+  cost: 3
+  description: "Levanta un Pilar de Piedra en una casilla vac\xEDa durante 4 turnos
+    (bloquea el paso)."
+  effectType: 15
+  elements: 5
+  targetElement: 0
+  value: 0
+  distance: 3
+  duration: 4
+  areaShape: 0
+  areaSize: 0
+  effectForFavoredElement: 0
+  favoredElement: 0
+  effectForOtherElements: 0
+  excludedElement: 0
+  prefab: {fileID: 0}
+  rarity: 
+  particlePrefab: {fileID: 0}

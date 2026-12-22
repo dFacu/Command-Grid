@@ -47,6 +47,7 @@ public class MainMenuController : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
+        PlayerCollectionService.EnsureWelcomeGiftGranted();
         EnsureDeckPresetsLoaded();
 
         if (playButton != null)
@@ -247,6 +248,15 @@ public class MainMenuController : MonoBehaviour
     public void OpenDeckModal()
     {
         AudioManager.Play(AudioManager.SfxType.Hover, 0.8f);
+        if (deckModalPanel == null)
+        {
+            var builder = FindAnyObjectByType<DeckBuilderUI>(FindObjectsInactive.Include);
+            if (builder != null)
+            {
+                builder.Open();
+                return;
+            }
+        }
         CloseAllModals();
         if (mainMenuPanel != null)
             mainMenuPanel.SetActive(false);

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: "Falla S\xEDsmica"
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: "Falla S\xEDsmica"
+  type: 1
+  image: {fileID: 21300000, guid: 518a8dd7e9515744fbbdfd6819633614, type: 3}
+  cost: 3
+  description: "Inflige 3 de da\xF1o en l\xEDnea de 3x1 desde la unidad."
+  effectType: 8
+  elements: 5
+  targetElement: 0
+  value: 3
+  distance: 3
+  duration: 0
+  areaShape: 4
+  areaSize: 1
+  effectForFavoredElement: 0
+  favoredElement: 0
+  effectForOtherElements: 0
+  excludedElement: 0
+  prefab: {fileID: 0}
+  rarity: 
+  particlePrefab: {fileID: 0}

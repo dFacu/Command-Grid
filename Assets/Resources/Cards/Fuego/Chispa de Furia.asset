@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: Chispa de Furia
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: Chispa de Furia
+  type: 1
+  image: {fileID: 0}
+  cost: 1
+  description: "El pr\xF3ximo ataque de la unidad este turno hace +2 de da\xF1o y
+    aplica Quemadura (1 da\xF1o por turno, 2 turnos)."
+  effectType: 5
+  elements: 2
+  targetElement: 0
+  value: 2
+  distance: 1
+  duration: 2
+  areaShape: 0
+  areaSize: 0
+  effectForFavoredElement: 0
+  favoredElement: 2
+  effectForOtherElements: 0
+  excludedElement: 2
+  prefab: {fileID: 0}
+  rarity: "Com\xFAn"
+  particlePrefab: {fileID: 0}

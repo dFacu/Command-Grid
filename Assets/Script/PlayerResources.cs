@@ -14,6 +14,7 @@ public class PlayerResources : MonoBehaviour
     public Unit selectedUnit;
 
     public List<GameObject> units = new List<GameObject>();
+    public CommanderSO activeCommanderData;
 
     [Header("HUD de Jugador")]
     [SerializeField] private TMPro.TextMeshProUGUI playerNameHudText;
@@ -175,7 +176,8 @@ public class PlayerResources : MonoBehaviour
         else
         {
             int summonedBonus = Mathf.Min(3, CountSummonedUnits());
-            currentPoints += 2 + summonedBonus;
+            int commanderManaBonus = GetCommanderManaBonus();
+            currentPoints += 2 + summonedBonus + commanderManaBonus;
             if (currentPoints > maxPoints)
                 currentPoints = maxPoints;
 
@@ -209,6 +211,30 @@ public class PlayerResources : MonoBehaviour
         }
 
         Debug.Log($"Turno {turnNumber} de {ownerName}: {currentPoints} PC disponibles");
+    }
+
+    public int GetCommanderDamageBonus()
+    {
+        Unit com = GetCommanderUnit();
+        return activeCommanderData != null && com != null && com.health > 0 ? activeCommanderData.bonusDamage : 0;
+    }
+
+    public int GetCommanderHealBonus()
+    {
+        Unit com = GetCommanderUnit();
+        return activeCommanderData != null && com != null && com.health > 0 ? activeCommanderData.bonusHeal : 0;
+    }
+
+    public int GetCommanderManaBonus()
+    {
+        Unit com = GetCommanderUnit();
+        return activeCommanderData != null && com != null && com.health > 0 ? activeCommanderData.bonusManaPerTurn : 0;
+    }
+
+    public int GetCommanderExtraMoves()
+    {
+        Unit com = GetCommanderUnit();
+        return activeCommanderData != null && com != null && com.health > 0 ? activeCommanderData.extraMovesPerTurn : 0;
     }
 
     public int CountSummonedUnits()

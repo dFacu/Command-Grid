@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3750231a806de74ca5fe565932cf001, type: 3}
+  m_Name: Comandante_Vital
+  m_EditorClassIdentifier: Assembly-CSharp::CommanderSO
+  commanderId: vital
+  commanderName: Comandante Arcano
+  description: "Aura Arcana: +1 PC por turno y +1 de curaci\xF3n."
+  portrait: {fileID: 0}
+  commanderPrefab: {fileID: 3062425546180239302, guid: b41440028ecc5ed45922c3153c8e9cfe, type: 3}
+  bonusDamage: 0
+  bonusHeal: 1
+  bonusManaPerTurn: 1
+  extraMovesPerTurn: 0

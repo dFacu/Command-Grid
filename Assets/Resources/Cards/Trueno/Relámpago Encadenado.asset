@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: "Rel\xE1mpago Encadenado"
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: "Rel\xE1mpago Encadenado"
+  type: 1
+  image: {fileID: 0}
+  cost: 3
+  description: "Hace 3 de da\xF1o a un objetivo y salta hasta a 2 enemigos cercanos
+    (a 1 o 2 casillas), haci\xE9ndoles 2 de da\xF1o a cada uno."
+  effectType: 3
+  elements: 4
+  targetElement: 0
+  value: 3
+  distance: 3
+  duration: 0
+  areaShape: 0
+  areaSize: 0
+  effectForFavoredElement: 0
+  favoredElement: 4
+  effectForOtherElements: 0
+  excludedElement: 4
+  prefab: {fileID: 0}
+  rarity: Rara
+  particlePrefab: {fileID: 0}

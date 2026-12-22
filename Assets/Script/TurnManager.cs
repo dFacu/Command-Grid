@@ -211,6 +211,7 @@ public class TurnManager : MonoBehaviour
         if (player != null)
         {
             player.StartTurn(true);
+            CardElementalEffects.ProcessTurnStartBurn(player);
             BattleLogUI.Log($"— Turno {player.turnNumber}: Tu turno —", BattleLogUI.LogCategory.Player);
 
             // A partir del turno 2, robar 1 carta al comenzar el turno del jugador.
@@ -250,6 +251,7 @@ public class TurnManager : MonoBehaviour
         if (enemy != null)
         {
             enemy.StartTurn(false); // recursos del enemigo
+            CardElementalEffects.ProcessTurnStartBurn(enemy);
             BattleLogUI.Log($"— Turno {enemy.turnNumber}: Turno del rival —", BattleLogUI.LogCategory.Enemy);
         }
 

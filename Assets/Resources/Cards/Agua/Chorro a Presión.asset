@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: "Chorro a Presi\xF3n"
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: "Chorro a Presi\xF3n"
+  type: 1
+  image: {fileID: 21300000, guid: 5216ebfca96ff0d43b50d91d4616ca51, type: 3}
+  cost: 1
+  description: "Inflige 2 de da\xF1o (alcance 3). +1 de da\xF1o si el objetivo est\xE1
+    en zona de agua."
+  effectType: 3
+  elements: 3
+  targetElement: 0
+  value: 2
+  distance: 3
+  duration: 0
+  areaShape: 0
+  areaSize: 0
+  effectForFavoredElement: 0
+  favoredElement: 0
+  effectForOtherElements: 0
+  excludedElement: 0
+  prefab: {fileID: 0}
+  rarity: 
+  particlePrefab: {fileID: 0}

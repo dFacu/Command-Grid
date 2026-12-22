@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: Meteoro
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: Meteoro
+  type: 1
+  image: {fileID: 0}
+  cost: 8
+  description: "\xC1rea de 3x3 en cualquier parte del tablero. Hace 9 de da\xF1o
+    en el centro, 5 de da\xF1o en el resto, destruye muros/trampas ah\xED y deja
+    la zona en llamas por 2 turnos."
+  effectType: 8
+  elements: 2
+  targetElement: 0
+  value: 9
+  distance: 99
+  duration: 2
+  areaShape: 2
+  areaSize: 1
+  effectForFavoredElement: 0
+  favoredElement: 2
+  effectForOtherElements: 5
+  excludedElement: 2
+  prefab: {fileID: 0}
+  rarity: Legendaria
+  particlePrefab: {fileID: 0}

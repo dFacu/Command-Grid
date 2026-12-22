@@ -27,9 +27,17 @@ public class Manager : MonoBehaviour
 
         GridControler.Instance.DashboardGenerator();
 
-        if (!GridControler.Instance.AddObjectToGrid(Comandante_1, new Vector2Int(0, 0), player))
+        CommanderSO selectedCommander = PlayerCollectionService.GetSelectedCommander();
+        GameObject playerCommanderPrefab = selectedCommander != null && selectedCommander.commanderPrefab != null
+            ? selectedCommander.commanderPrefab
+            : Comandante_1;
+
+        if (player != null)
+            player.activeCommanderData = selectedCommander;
+
+        if (!GridControler.Instance.AddObjectToGrid(playerCommanderPrefab, new Vector2Int(0, 0), player))
         {
-            Debug.LogError("Manager: No se pudo instanciar Comandante_1 en (0, 0).");
+            Debug.LogError("Manager: No se pudo instanciar Comandante del jugador en (0, 0).");
         }
 
         Vector2Int enemySpawn = new Vector2Int(

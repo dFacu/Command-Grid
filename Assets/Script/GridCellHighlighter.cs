@@ -311,6 +311,7 @@ public class GridCellHighlighter : MonoBehaviour
             case EffectType.SpawnUnit:
             case EffectType.Trap:
             case EffectType.Terrain:
+            case EffectType.Obstacle:
                 return true;
 
             case EffectType.Petrify:

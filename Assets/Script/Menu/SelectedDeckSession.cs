@@ -37,6 +37,15 @@ public static class SelectedDeckSession
         SelectedCards = DeckRules.CombineDecks(first, second);
     }
 
+    public static void SetCustomDeck(string deckName, List<CardSO> cards)
+    {
+        SelectedDeckName = string.IsNullOrEmpty(deckName) ? "Mazo Personalizado" : deckName;
+        PrimaryDeckName = SelectedDeckName;
+        SecondaryDeckName = string.Empty;
+        SelectedCards = cards != null ? new List<CardSO>(cards) : new List<CardSO>();
+        IsTutorialMode = false;
+    }
+
     public static void SetTutorialMode(bool enabled)
     {
         IsTutorialMode = enabled;

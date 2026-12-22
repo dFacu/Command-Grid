@@ -20,6 +20,12 @@ public class Unit : MonoBehaviour
     public bool isPetrified = false;
     public int petrifiedTurns = 0;
 
+    public int burnTurns = 0;
+    public int burnDamagePerTurn = 1;
+    public bool IsBurned => burnTurns > 0;
+
+    public bool isCharged = false;
+
     public int shield = 0;
 
     [Header("Pasivas de Kalyar")]
@@ -132,8 +138,10 @@ public class Unit : MonoBehaviour
         int distance = Mathf.Abs(cell.x - currentCell.x) +
                        Mathf.Abs(cell.y - currentCell.y);
 
-        // Obtener el movimiento permitido considerando las zonas.
+        // Obtener el movimiento permitido considerando las zonas y el aura del Comandante.
         int availableMovement = EffectZone.GetMovementRange(this, cell);
+        if (owner != null)
+            availableMovement += owner.GetCommanderExtraMoves();
 
         if (distance > availableMovement)
         {
@@ -416,6 +424,57 @@ public class Unit : MonoBehaviour
 
         Debug.Log($"{name} fue convertido en piedra por {petrifiedTurns} turnos.");
         BattleLogUI.Log($"{CleanUnitName()} quedó petrificado ({petrifiedTurns} t).", BattleLogUI.LogCategory.System);
+    }
+
+    public void ApplyBurn(int turns, int damagePerTurn = 1)
+    {
+        if (IsImmuneToCardEffects() || turns <= 0)
+            return;
+
+        burnTurns = Mathf.Max(burnTurns, turns);
+        burnDamagePerTurn = Mathf.Max(burnDamagePerTurn, damagePerTurn);
+        BattleLogUI.Log($"{CleanUnitName()} sufrió Quemadura ({burnTurns} t).", BattleLogUI.LogCategory.System);
+    }
+
+    public int ConsumeBurn()
+    {
+        int remaining = burnTurns;
+        burnTurns = 0;
+        burnDamagePerTurn = 1;
+        return remaining;
+    }
+
+    public void ApplyCharged()
+    {
+        if (IsImmuneToCardEffects())
+            return;
+
+        isCharged = true;
+        BattleLogUI.Log($"{CleanUnitName()} quedó Cargado.", BattleLogUI.LogCategory.System);
+    }
+
+    public bool ConsumeCharged()
+    {
+        if (!isCharged)
+            return false;
+
+        isCharged = false;
+        return true;
+    }
+
+    public void ProcessBurnTurn()
+    {
+        if (burnTurns <= 0)
+            return;
+
+        TakeDamage(burnDamagePerTurn);
+        BattleLogUI.Log($"{CleanUnitName()} recibió {burnDamagePerTurn} de daño por Quemadura.", BattleLogUI.LogCategory.System);
+        burnTurns--;
+        if (burnTurns <= 0)
+        {
+            burnTurns = 0;
+            burnDamagePerTurn = 1;
+        }
     }
 
     public void ReducePetrification()

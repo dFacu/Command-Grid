@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: Lluvia de Flechas
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: Lluvia de Flechas
+  type: 2
+  image: {fileID: 0}
+  cost: 4
+  description: "\xC1rea 2x2: hace 3 de da\xF1o a todas las unidades en el \xE1rea
+    y deja p\xFAas por 1 turno (1 de da\xF1o extra al moverse ah\xED)."
+  effectType: 8
+  elements: 4
+  targetElement: 0
+  value: 3
+  distance: 5
+  duration: 1
+  areaShape: 2
+  areaSize: 1
+  effectForFavoredElement: 0
+  favoredElement: 4
+  effectForOtherElements: 5
+  excludedElement: 4
+  prefab: {fileID: 0}
+  rarity: "\xC9pica"
+  particlePrefab: {fileID: 0}

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
+  m_Name: Marea Renovadora
+  m_EditorClassIdentifier: Assembly-CSharp::CardSO
+  cardName: Marea Renovadora
+  type: 1
+  image: {fileID: 21300000, guid: 9887779d024c2b84db20dedad48f235f, type: 3}
+  cost: 4
+  description: Cura 5 HP a un aliado (alcance 3). Si es tu Comandante, gana +1 PC.
+  effectType: 2
+  elements: 3
+  targetElement: 0
+  value: 5
+  distance: 3
+  duration: 0
+  areaShape: 0
+  areaSize: 0
+  effectForFavoredElement: 0
+  favoredElement: 0
+  effectForOtherElements: 0
+  excludedElement: 0
+  prefab: {fileID: 0}
+  rarity: 
+  particlePrefab: {fileID: 0}

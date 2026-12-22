@@ -10,7 +10,12 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public bool hasTrap = false;
     public int trapDamage = 0;
+    public bool trapImmobilizes = false;
     public PlayerResources trapOwner;
+
+    public bool hasObstacle = false;
+    public int obstacleTurnsRemaining = 0;
+    private GameObject obstacleVisual;
 
     private void Start()
     {
@@ -23,12 +28,86 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public bool IsFree()
     {
+        if (hasObstacle)
+            return false;
+
         if (occupied && unitInCell == null)
         {
             occupied = false;
         }
 
         return !occupied && unitInCell == null;
+    }
+
+    public void SetObstacle(int turns, GameObject visualPrefab = null)
+    {
+        hasObstacle = true;
+        obstacleTurnsRemaining = Mathf.Max(1, turns);
+
+        if (obstacleVisual != null)
+            Destroy(obstacleVisual);
+
+        if (visualPrefab != null)
+        {
+            obstacleVisual = Instantiate(visualPrefab, transform.position + Vector3.up * 0.35f, Quaternion.identity, transform);
+        }
+        else
+        {
+            obstacleVisual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obstacleVisual.name = "ObstacleRock";
+            obstacleVisual.transform.SetParent(transform, false);
+            obstacleVisual.transform.localPosition = new Vector3(0f, 0.35f, 0f);
+            obstacleVisual.transform.localScale = new Vector3(0.72f, 0.72f, 0.72f);
+            var col = obstacleVisual.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            var rend = obstacleVisual.GetComponent<Renderer>();
+            if (rend != null) rend.material.color = new Color(0.36f, 0.30f, 0.25f, 1f);
+        }
+
+        GridCellHighlighter.RefreshBoardVisuals();
+    }
+
+    public void ClearObstacle()
+    {
+        if (!hasObstacle) return;
+        hasObstacle = false;
+        obstacleTurnsRemaining = 0;
+        if (obstacleVisual != null)
+        {
+            Destroy(obstacleVisual);
+            obstacleVisual = null;
+        }
+        GridCellHighlighter.RefreshBoardVisuals();
+    }
+
+    public void ClearTrap()
+    {
+        if (!hasTrap) return;
+        hasTrap = false;
+        trapDamage = 0;
+        trapImmobilizes = false;
+        trapOwner = null;
+        Renderer cellRenderer = GetComponent<Renderer>();
+        if (cellRenderer != null)
+            cellRenderer.SetPropertyBlock(null);
+    }
+
+    public void TickObstacleTurn()
+    {
+        if (!hasObstacle) return;
+
+        obstacleTurnsRemaining--;
+        if (obstacleTurnsRemaining <= 0)
+        {
+            hasObstacle = false;
+            obstacleTurnsRemaining = 0;
+            if (obstacleVisual != null)
+            {
+                Destroy(obstacleVisual);
+                obstacleVisual = null;
+            }
+            GridCellHighlighter.RefreshBoardVisuals();
+        }
     }
 
     public void SetUnit(GameObject unit)
@@ -56,8 +135,10 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
             return;
 
         int damage = trapDamage;
+        bool immobilize = trapImmobilizes;
         hasTrap = false;
         trapDamage = 0;
+        trapImmobilizes = false;
         trapOwner = null;
 
         Renderer cellRenderer = GetComponent<Renderer>();
@@ -65,6 +146,8 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
             cellRenderer.SetPropertyBlock(null);
 
         unit.TakeDamage(damage);
+        if (immobilize)
+            unit.Petrify(1);
         Debug.Log($"¡Trampa activada! {unit.name} recibió {damage} de daño.");
         BattleLogUI.Log($"¡Trampa activada sobre {unit.name.Replace("(Clone)", "").Trim()} (-{damage} HP)!", BattleLogUI.LogCategory.System);
     }
