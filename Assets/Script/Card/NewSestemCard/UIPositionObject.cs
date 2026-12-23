@@ -28,16 +28,16 @@ public class UIObjectPositioner : MonoBehaviour
     {
         if (objectToPosition != null && widthDivider != 0 && heightDivider != 0)
         {
-            // Calculate the anchor position
+            // Calcular la posición del ancla.
             float anchorX = widthMultiplier / widthDivider;
             float anchorY = heightMultiplier / heightDivider;
 
-            // Set the anchor and pivot
+            // Asignar el ancla y el pivote centrado.
             objectToPosition.anchorMin = new Vector2(anchorX, anchorY);
             objectToPosition.anchorMax = new Vector2(anchorX, anchorY);
             objectToPosition.pivot = new Vector2(0.5f, 0.5f);
 
-            // Set the local position to zero to align with the anchor point
+            // Reiniciar la posición anclada en cero para alinear con el punto de anclaje.
             objectToPosition.anchoredPosition = Vector2.zero;
         }
     }

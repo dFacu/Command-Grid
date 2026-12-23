@@ -183,6 +183,7 @@ public class GridControler : MonoBehaviour
         }
     }
 
+    /// <summary>Comprueba si una celda cae dentro de una forma geométrica básica centrada en center.</summary>
     public static bool IsWithinArea(Vector2Int center, Vector2Int target, AreaShape shape, int size)
     {
         int dx = Mathf.Abs(target.x - center.x);
@@ -202,9 +203,110 @@ public class GridControler : MonoBehaviour
             case AreaShape.Circle:
                 return (dx * dx + dy * dy) <= size * size;
 
+            case AreaShape.Line3:
+                return dy == 0 && dx <= Mathf.Max(1, size);
+
             default:
                 return false;
         }
+    }
+
+    /// <summary>Calcula la distancia en pasos ortogonales del tablero (Manhattan) entre dos celdas.</summary>
+    public static int GetGridDistance(Vector2Int a, Vector2Int b)
+    {
+        return Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
+    }
+
+    /// <summary>Fuente única de verdad para saber si una casilla está dentro del alcance de lanzamiento de una carta.</summary>
+    public static bool IsCellInCardCastRange(CardSO card, Unit sourceUnit, Vector2Int targetCell)
+    {
+        if (card == null || sourceUnit == null)
+            return false;
+
+        if (card.cardName == "Tormenta de Arcos")
+            return true;
+
+        int dx = Mathf.Abs(targetCell.x - sourceUnit.currentCell.x);
+        int dy = Mathf.Abs(targetCell.y - sourceUnit.currentCell.y);
+
+        // Las cartas de línea frontal recta solo pueden apuntarse en los 4 ejes ortogonales desde la unidad.
+        if (card.cardName == "Aliento de Dragón" || card.cardName == "Falla Sísmica" || card.cardName == "Flecha Perforante")
+        {
+            int maxLen = card.cardName == "Flecha Perforante" ? 4 : 3;
+            bool straightLine = (dx == 0 && dy > 0 && dy <= maxLen) || (dy == 0 && dx > 0 && dx <= maxLen);
+            return straightLine;
+        }
+
+        if (card.effectType == EffectType.Trap && EffectZone.IsUnitInsideEarthBastion(sourceUnit))
+            return true;
+
+        if (card.effectType == EffectType.Teleport && EffectZone.IsUnitInsideNexus(sourceUnit))
+            return true;
+
+        return (dx + dy) <= card.distance;
+    }
+
+    /// <summary>Devuelve la dirección ortogonal principal entre una unidad origen y la casilla apuntada.</summary>
+    public static Vector2Int GetCardinalDirection(Vector2Int from, Vector2Int to)
+    {
+        Vector2Int diff = to - from;
+        if (diff == Vector2Int.zero)
+            return Vector2Int.right;
+
+        if (Mathf.Abs(diff.x) >= Mathf.Abs(diff.y))
+            return new Vector2Int(diff.x >= 0 ? 1 : -1, 0);
+
+        return new Vector2Int(0, diff.y >= 0 ? 1 : -1);
+    }
+
+    /// <summary>Comprueba si una celda es afectada por una carta considerando dirección, líneas, áreas 2x2 o tablero completo.</summary>
+    public static bool IsWithinCardArea(Vector2Int? originCell, Vector2Int center, Vector2Int target, CardSO card)
+    {
+        if (card == null)
+            return false;
+
+        if (card.cardName == "Tormenta de Arcos")
+            return true;
+
+        // Líneas frontales disparadas desde la unidad (3x1 o 4x1).
+        if (card.cardName == "Aliento de Dragón" || card.cardName == "Falla Sísmica" || card.cardName == "Flecha Perforante")
+        {
+            int length = card.cardName == "Flecha Perforante" ? 4 : 3;
+            Vector2Int start = originCell ?? (center - Vector2Int.right);
+            Vector2Int dir = GetCardinalDirection(start, center);
+
+            for (int step = 1; step <= length; step++)
+            {
+                if (target == start + dir * step)
+                    return true;
+            }
+            return false;
+        }
+
+        // Líneas perpendiculares de 3 casillas centradas en la casilla objetivo.
+        if (card.areaShape == AreaShape.Line3)
+        {
+            Vector2Int dir = originCell.HasValue ? GetCardinalDirection(originCell.Value, center) : Vector2Int.up;
+            Vector2Int perp = dir.x != 0 ? Vector2Int.up : Vector2Int.right;
+            return target == center || target == center + perp || target == center - perp;
+        }
+
+        // Zonas y áreas tácticas de 2x2 casillas.
+        if (card.cardName == "Charco Profundo" || card.cardName == "Pira Ardiente" || card.cardName == "Lluvia de Flechas")
+        {
+            int maxX = Instance != null ? Instance.width - 1 : 7;
+            int maxY = Instance != null ? Instance.height - 1 : 4;
+            int x0 = center.x >= maxX ? Mathf.Max(0, maxX - 1) : center.x;
+            int y0 = center.y >= maxY ? Mathf.Max(0, maxY - 1) : center.y;
+            return target.x >= x0 && target.x <= x0 + 1 && target.y >= y0 && target.y <= y0 + 1;
+        }
+
+        // Las zonas 3x3 clásicas guardan areaSize = 3 (radio 1).
+        int effectiveSize = card.effectType == EffectType.Terrain && card.areaSize >= 3
+            ? (card.areaSize - 1) / 2
+            : card.areaSize;
+
+        return IsWithinArea(center, target, card.areaShape, effectiveSize);
     }
 
     public List<TileClick> GetAreaTiles(Vector2Int centerCell, AreaShape shape, int size)

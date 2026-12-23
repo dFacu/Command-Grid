@@ -403,12 +403,18 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
 
         if (!IsPointerDownNow())
         {
+            CardUI c = GetComponent<CardUI>();
+            CardSO card = c != null ? c.cardData : null;
             TileClick cell = RaycastTileUnderCursor(out Unit target);
 
-            if (cell != null || target != null)
+            bool isGlobalCard = card != null &&
+                                (card.effectType == EffectType.Petrify ||
+                                 card.effectType == EffectType.TeamHeal ||
+                                 card.effectType == EffectType.Earthquake ||
+                                 card.cardName == "Tormenta de Arcos");
+
+            if (cell != null || target != null || isGlobalCard)
             {
-                CardUI c = GetComponent<CardUI>();
-                CardSO card = c != null ? c.cardData : null;
 
                 if (card != null && card.effectType == EffectType.Teleport)
                 {
@@ -603,11 +609,21 @@ public class CardMovement : MonoBehaviour, IDragHandler, IPointerDownHandler, IP
                 firstUnit = col.GetComponentInParent<Unit>();
         }
 
-        hitUnit = firstUnit;
-        if (firstTile == null && firstUnit != null && GridControler.Instance != null)
-            firstTile = GridControler.Instance.GetTile(firstUnit.currentCell);
+        // Si el puntero está sobre una casilla del tablero, la unidad objetivo es exclusivamente la que ocupa ESA casilla.
+        if (firstTile != null)
+        {
+            hitUnit = firstTile.unitInCell != null ? firstTile.unitInCell.GetComponent<Unit>() : null;
+            return firstTile;
+        }
 
-        return firstTile;
+        // Respaldo únicamente si el rayo tocó el cuerpo superior de una unidad fuera del plano de casillas.
+        if (firstUnit != null && GridControler.Instance != null)
+        {
+            hitUnit = firstUnit;
+            return GridControler.Instance.GetTile(firstUnit.currentCell);
+        }
+
+        return null;
     }
 
     private void CompletePlayedCard(CardSO card, Unit sourceUnit, int finalCost)

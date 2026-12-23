@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Oculta en una casilla vac\xEDa. Cuando un rival la pisa, recibe 3
     de da\xF1o y pierde 1 PC en su pr\xF3ximo turno."
   effectType: 4
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 3
   distance: 4
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 0
   areaSize: 0
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: Rara
   particlePrefab: {fileID: 0}

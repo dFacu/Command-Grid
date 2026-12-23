@@ -9,6 +9,7 @@ public class EffectZone : MonoBehaviour
     public int turnsRemaining;
 
     private TileClick centerTile;
+    private Vector2Int? originCell;
     private bool initialized;
 
 
@@ -32,7 +33,7 @@ public class EffectZone : MonoBehaviour
 
     public GameObject effect;
 
-    public void Initialize(CardSO card, TileClick tile, PlayerResources owner)
+    public void Initialize(CardSO card, TileClick tile, PlayerResources owner, Vector2Int? castOrigin = null)
     {
         if (card == null || tile == null)
             return;
@@ -40,9 +41,24 @@ public class EffectZone : MonoBehaviour
         cardData = card;
         centerTile = tile;
         zoneOwner = owner;
-        turnsRemaining = card.duration;
+        originCell = castOrigin;
+        turnsRemaining = Mathf.Max(1, card.duration);
         initialized = true;
 
+        if (card.prefab == null)
+        {
+            switch (card.elements)
+            {
+                case Element.Fire: zoneColor = new Color(0.95f, 0.34f, 0.14f, 0.42f); break;
+                case Element.Water: zoneColor = new Color(0.18f, 0.62f, 0.96f, 0.40f); break;
+                case Element.Earth: zoneColor = new Color(0.72f, 0.52f, 0.24f, 0.40f); break;
+                case Element.Air: zoneColor = new Color(0.36f, 0.84f, 0.76f, 0.38f); break;
+                case Element.Thunder: zoneColor = new Color(0.66f, 0.44f, 0.98f, 0.40f); break;
+            }
+        }
+
+        PaintZone();
+        GridCellHighlighter.RefreshBoardVisuals();
 
         if (effect != null)
         {
@@ -111,7 +127,9 @@ public class EffectZone : MonoBehaviour
 
         if (turnsRemaining <= 0)
         {
+            initialized = false;
             RestoreZoneColors();
+            GridCellHighlighter.RefreshBoardVisuals();
 
             Debug.Log($"La zona {cardData.cardName} desapareció.");
 
@@ -163,12 +181,7 @@ public class EffectZone : MonoBehaviour
         if (!initialized || centerTile == null || cardData == null)
             return false;
 
-        int radius = Mathf.Max(0, (cardData.areaSize - 1) / 2);
-
-        int dx = Mathf.Abs(cell.x - centerTile.cellCoords.x);
-        int dy = Mathf.Abs(cell.y - centerTile.cellCoords.y);
-
-        return dx <= radius && dy <= radius;
+        return GridControler.IsWithinCardArea(originCell, centerTile.cellCoords, cell, cardData);
     }
 
 
@@ -276,6 +289,23 @@ public class EffectZone : MonoBehaviour
         originalColors.Clear();
     }
 
+    /// <summary>Devuelve el color de la primera zona activa que cubra la casilla indicada.</summary>
+    public static bool TryGetZoneColorAt(Vector2Int cell, out Color color)
+    {
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
+        for (int i = 0; i < zones.Length; i++)
+        {
+            EffectZone z = zones[i];
+            if (z != null && z.initialized && z.turnsRemaining > 0 && z.ContainsCell(cell))
+            {
+                color = z.zoneColor;
+                return true;
+            }
+        }
+        color = default;
+        return false;
+    }
+
     public static bool IsUnitInsideWaterZone(Unit unit)
     {
         if (unit == null)
@@ -290,7 +320,7 @@ public class EffectZone : MonoBehaviour
                 continue;
 
             // Comprobamos que sea una zona de Agua.
-            if (zone.cardData.favoredElement != Element.Water)
+            if (zone.cardData.favoredElement != Element.Water && zone.cardData.elements != Element.Water)
                 continue;
 
             if (zone.ContainsUnit(unit))
@@ -346,10 +376,10 @@ public class EffectZone : MonoBehaviour
     }
 
 
-    // daño del Dominio de las Cenizas
+    // Daño al entrar o moverse sobre zonas con DamageOnMove (Fuego o Púas).
     public static void CheckFireMovement(Unit unit, Vector2Int destination)
     {
-        if (unit == null || unit.HasElement == Element.Fire || unit.IsImmuneToCardEffects())
+        if (unit == null || unit.IsImmuneToCardEffects())
             return;
 
         EffectZone[] zones = FindObjectsByType<EffectZone>();
@@ -359,11 +389,19 @@ public class EffectZone : MonoBehaviour
             if (zone == null || zone.cardData == null)
                 continue;
 
-            if (zone.cardData.elements != Element.Fire && zone.cardData.favoredElement != Element.Fire)
-                continue;
-
             if (zone.cardData.effectForOtherElements != ZoneEffectType.DamageOnMove)
                 continue;
+
+            // Dominio de las Cenizas no daña unidades de Fuego; Pira/Muro/Púas dañan rivales del creador.
+            if (zone.cardData.cardName == "Dominio de las Cenizas")
+            {
+                if (unit.HasElement == Element.Fire)
+                    continue;
+            }
+            else if (zone.zoneOwner != null && unit.owner != null && unit.owner.ownerType == zone.zoneOwner.ownerType)
+            {
+                continue;
+            }
 
             if (!zone.ContainsCell(destination))
                 continue;
@@ -373,11 +411,47 @@ public class EffectZone : MonoBehaviour
 
             zone.unitsDamagedThisTurn.Add(unit);
 
-            unit.TakeDamage(1);
+            int dmg = zone.cardData.cardName == "Dominio de las Cenizas" || zone.cardData.cardName == "Lluvia de Flechas"
+                ? 1
+                : Mathf.Max(1, zone.cardData.value);
 
-            Debug.Log(
-                $"¡Dominio de las Cenizas! {unit.name} recibió 1 de daño."
-            );
+            unit.TakeDamage(dmg);
+            if (zone.cardData.cardName == "Muro de Llamas")
+                unit.ApplyBurn(2, 1);
+
+            Debug.Log($"¡{zone.cardData.cardName}! {unit.name} recibió {dmg} de daño.");
+        }
+    }
+
+    /// <summary>Aplica daño al inicio del turno a unidades rivales dentro de Pira Ardiente o Muro de Llamas.</summary>
+    public static void ApplyStartTurnZoneDamage(PlayerResources turnOwner)
+    {
+        if (turnOwner == null)
+            return;
+
+        EffectZone[] zones = FindObjectsByType<EffectZone>();
+        if (zones == null || zones.Length == 0)
+            return;
+
+        foreach (GameObject go in new List<GameObject>(turnOwner.units))
+        {
+            if (go == null) continue;
+            Unit u = go.GetComponent<Unit>();
+            if (u == null || u.health <= 0 || u.IsImmuneToCardEffects()) continue;
+
+            foreach (EffectZone zone in zones)
+            {
+                if (zone == null || zone.cardData == null) continue;
+                if (zone.cardData.effectForOtherElements != ZoneEffectType.DamageOnMove) continue;
+                if (zone.cardData.cardName == "Dominio de las Cenizas") continue;
+                if (zone.zoneOwner != null && zone.zoneOwner.ownerType == turnOwner.ownerType) continue;
+                if (!zone.ContainsUnit(u)) continue;
+
+                int dmg = zone.cardData.cardName == "Lluvia de Flechas" ? 1 : Mathf.Max(1, zone.cardData.value);
+                u.TakeDamage(dmg);
+                if (zone.cardData.cardName == "Muro de Llamas")
+                    u.ApplyBurn(2, 1);
+            }
         }
     }
 
@@ -436,10 +510,8 @@ public class EffectZone : MonoBehaviour
         if (unit == null || card == null || unit.owner == null || unit.IsImmuneToCardEffects())
             return 0;
 
-        // El Nexus solo reduce cartas de Agua, Fuego o Tierra.
-        if (card.elements != Element.Water &&
-            card.elements != Element.Fire &&
-            card.elements != Element.Earth)
+        // El Nexus reduce cartas de cualquier elemento específico (Agua, Fuego, Tierra, Trueno o Aire).
+        if (card.elements == Element.None || card.elements == Element.All)
             return 0;
 
         EffectZone[] zones = FindObjectsByType<EffectZone>();
@@ -477,9 +549,7 @@ public class EffectZone : MonoBehaviour
         if (unit == null || card == null || unit.owner == null)
             return;
 
-        if (card.elements != Element.Water &&
-            card.elements != Element.Fire &&
-            card.elements != Element.Earth)
+        if (card.elements == Element.None || card.elements == Element.All)
             return;
 
         EffectZone[] zones = FindObjectsByType<EffectZone>();

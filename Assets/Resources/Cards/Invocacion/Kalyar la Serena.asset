@@ -18,7 +18,7 @@ MonoBehaviour:
   cost: 2
   description: 'Agua: dentro de zona de Agua potencia +1 tus curaciones.'
   effectType: 0
-  elements: 0
+  elements: 3
   targetElement: 0
   value: 0
   distance: 0

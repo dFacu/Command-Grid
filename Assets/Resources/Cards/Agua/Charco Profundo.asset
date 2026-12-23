@@ -26,9 +26,9 @@ MonoBehaviour:
   areaShape: 2
   areaSize: 1
   effectForFavoredElement: 0
-  favoredElement: 0
-  effectForOtherElements: 0
-  excludedElement: 0
+  favoredElement: 3
+  effectForOtherElements: 3
+  excludedElement: 3
   prefab: {fileID: 0}
   rarity: 
   particlePrefab: {fileID: 0}

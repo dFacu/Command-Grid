@@ -70,14 +70,11 @@ public class CardExecutor : MonoBehaviour
             NotifyInvalidAction(owner, "La unidad está protegida por Baluarte Absoluto.");
             return false;
         }
-        if (checkRange)
+        if (checkRange && !GridControler.IsCellInCardCastRange(card, sourceUnit, target.currentCell))
         {
-            float dist = Vector2.Distance(sourceUnit.currentCell, target.currentCell);
-            if (dist > card.distance)
-            {
-                NotifyInvalidAction(owner, $"Objetivo fuera de alcance ({dist:F0}/{card.distance}).");
-                return false;
-            }
+            int dist = GridControler.GetGridDistance(sourceUnit.currentCell, target.currentCell);
+            NotifyInvalidAction(owner, $"Objetivo fuera de alcance ({dist}/{card.distance}).");
+            return false;
         }
         return true;
     }
@@ -93,14 +90,10 @@ public class CardExecutor : MonoBehaviour
             NotifyInvalidAction(owner, missingMsg);
             return false;
         }
-        if (checkRange)
+        if (checkRange && !GridControler.IsCellInCardCastRange(card, sourceUnit, tile.cellCoords))
         {
-            float dist = Vector2.Distance(sourceUnit.currentCell, tile.cellCoords);
-            if (dist > card.distance)
-            {
-                NotifyInvalidAction(owner, "La casilla está fuera del alcance de la carta.");
-                return false;
-            }
+            NotifyInvalidAction(owner, "La casilla está fuera del alcance de la carta.");
+            return false;
         }
         return true;
     }
@@ -117,8 +110,10 @@ public class CardExecutor : MonoBehaviour
             case EffectType.Damage: return DamageEnemy(card, target, owner, sourceUnit);
             case EffectType.Heal: return HealUnit(card, target, owner, sourceUnit);
             case EffectType.Trap: return PlaceTrap(card, tile, owner, sourceUnit);
+            case EffectType.Buff: return CardElementalEffects.ApplyBuffCard(this, card, target, owner, sourceUnit);
+            case EffectType.Debuff: return CardElementalEffects.ApplyDebuffCard(this, card, target, owner, sourceUnit);
             case EffectType.Terrain: return PlaceZone(card, tile, owner, sourceUnit);
-            case EffectType.DamageArea: return DamageArea(card, tile, owner, targetOwner, sourceUnit);
+            case EffectType.DamageArea: return CardElementalEffects.ExecuteAreaDamage(this, card, tile, owner, targetOwner, sourceUnit);
             case EffectType.Shield: return AddShield(card, target, owner, sourceUnit);
             case EffectType.Knockback: return CardDisplacementEffects.ApplyKnockback(this, card, tile, owner, targetOwner, sourceUnit);
             case EffectType.Teleport: return CardDisplacementEffects.TeleportUnit(this, card, tile, target, owner, sourceUnit);
@@ -232,6 +227,11 @@ public class CardExecutor : MonoBehaviour
             NotifyInvalidAction(owner, "No podés atacar a una unidad aliada.");
             return false;
         }
+        if (card.cardName == "Avivar el Fuego" && !target.IsBurned)
+        {
+            NotifyInvalidAction(owner, "El objetivo debe estar Quemado para usar Avivar el Fuego.");
+            return false;
+        }
 
         int damageTotal = CalculateDamage(card, sourceUnit);
         if (card.cardName == "Puño de Roca" && IsNearWallOrObstacle(target.currentCell))
@@ -248,7 +248,7 @@ public class CardExecutor : MonoBehaviour
 
         sourceUnit.PlayAttackLunge(target.transform.position);
         target.TakeDamage(damageTotal);
-        CardElementalEffects.ApplyPostHitEffects(card, target, owner);
+        CardElementalEffects.ApplyPostHitEffects(card, target, sourceUnit, owner);
         if (card.cardName == "Resaca")
             CardDisplacementEffects.PullUnitTowards(target, sourceUnit);
 
@@ -268,6 +268,9 @@ public class CardExecutor : MonoBehaviour
         healingAmount += owner.GetCommanderHealBonus();
 
         target.Heal(healingAmount);
+        if (card.cardName == "Bruma Curativa")
+            target.CleanseNegativeStates();
+
         if (card.cardName == "Marea Renovadora" && target == owner.GetCommanderUnit())
         {
             owner.currentPoints = Mathf.Min(owner.maxPoints, owner.currentPoints + 1);
@@ -292,7 +295,9 @@ public class CardExecutor : MonoBehaviour
 
         tile.hasTrap = true;
         tile.trapDamage = Mathf.Max(1, card.value);
+        tile.trapSplashDamage = card.cardName == "Mina Ígnea" ? 1 : 0;
         tile.trapImmobilizes = card.cardName == "Arenas Movedizas" || card.cardName == "Espejo de Hielo";
+        tile.trapDrainsMana = card.cardName == "Bobina Oculta";
         tile.trapOwner = owner;
 
         Renderer cellRenderer = tile.GetComponent<Renderer>();
@@ -316,42 +321,18 @@ public class CardExecutor : MonoBehaviour
         if (!ValidateTileTarget(card, tile, owner, sourceUnit, "Seleccioná una casilla válida para la zona.", checkRange: true))
             return false;
 
-        GameObject zoneObj = new GameObject($"Zone_{card.cardName}");
+        GameObject zoneObj = card.prefab != null
+            ? Instantiate(card.prefab, tile.transform.position, Quaternion.identity)
+            : new GameObject($"Zone_{card.cardName}");
         zoneObj.transform.position = tile.transform.position;
-        EffectZone zone = zoneObj.AddComponent<EffectZone>();
-        zone.Initialize(card, tile, owner);
 
-        PlayCardEffect(card, tile.transform.position);
-        return true;
-    }
+        EffectZone zone = zoneObj.GetComponent<EffectZone>();
+        if (zone == null)
+            zone = zoneObj.AddComponent<EffectZone>();
 
-    /// <summary>Aplica daño en área (cruz, cuadrado, círculo o línea) alrededor de la casilla objetivo.</summary>
-    private bool DamageArea(CardSO card, TileClick tile, PlayerResources owner, PlayerResources targetOwner, Unit sourceUnit)
-    {
-        if (targetOwner == null) return false;
-        if (!ValidateTileTarget(card, tile, owner, sourceUnit, "Seleccioná una casilla válida para el ataque en área.", checkRange: true))
-            return false;
+        Vector2Int? origin = sourceUnit != null ? (Vector2Int?)sourceUnit.currentCell : null;
+        zone.Initialize(card, tile, owner, origin);
 
-        int damageTotal = CalculateDamage(card, sourceUnit);
-        bool hitAny = false;
-        foreach (GameObject unitObj in new List<GameObject>(targetOwner.units))
-        {
-            if (unitObj == null) continue;
-            Unit target = unitObj.GetComponent<Unit>();
-            if (target == null || target.IsImmuneToCardEffects()) continue;
-
-            if (GridControler.IsWithinArea(tile.cellCoords, target.currentCell, card.areaShape, card.areaSize))
-            {
-                target.TakeDamage(damageTotal);
-                hitAny = true;
-            }
-        }
-
-        if (!hitAny)
-        {
-            NotifyInvalidAction(owner, "No hay enemigos en el área seleccionada.");
-            return false;
-        }
         PlayCardEffect(card, tile.transform.position);
         return true;
     }
@@ -359,10 +340,16 @@ public class CardExecutor : MonoBehaviour
     /// <summary>Otorga escudo protector a la unidad objetivo.</summary>
     private bool AddShield(CardSO card, Unit target, PlayerResources owner, Unit sourceUnit)
     {
+        if (target == null && sourceUnit != null)
+            target = sourceUnit;
+
         if (!ValidateUnitTarget(card, target, owner, sourceUnit, "Seleccioná una unidad aliada para darle escudo.", requireAlly: true, checkRange: true))
             return false;
 
         target.AddShield(card.value);
+        if (card.cardName == "Refuerzo Telúrico")
+            target.isAnchoredThisTurn = true;
+
         PlayCardEffect(card, target.transform.position);
         return true;
     }

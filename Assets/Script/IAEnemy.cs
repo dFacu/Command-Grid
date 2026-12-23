@@ -46,29 +46,29 @@ public class IAEnemy : MonoBehaviour
         }
     }
 
-    public void InitPlayer(List<CardSO> startingDeck)
+    /// <summary>Inicializa el mazo de la IA y roba su mano inicial según el modo o dificultad activa.</summary>
+    public void InitPlayer(List<CardSO> startingDeck, int initialHandCards = 4)
     {
         if (deckManager == null || startingDeck == null)
             return;
 
         // Copiar y validar el mazo inicial con las reglas oficiales de mazo.
-        deckManager.deck = DeckRules.SanitizeDeck(startingDeck, "Mazo IA");
-
-        // Barajar
-        deckManager.ShuffleDeck();
+        deckManager.allCards = new List<CardSO>(startingDeck);
+        deckManager.InitializeDeck();
 
         // Limpiar mano
         hand.Clear();
 
-        // Robar cartas iniciales (ejemplo: 4)
-        for (int i = 0; i < 4; i++)
+        // Robar cartas iniciales
+        int drawCount = Mathf.Clamp(initialHandCards, 1, maxHandSize);
+        for (int i = 0; i < drawCount; i++)
         {
             CardSO card = deckManager.DrawCard();
             if (card != null)
                 hand.Add(card);
         }
 
-        Debug.Log("IA inicializada con mazo aleatorio y mano inicial.");
+        Debug.Log($"IA inicializada ({deckManager.deck.Count} cartas en mazo, {hand.Count} en mano).");
     }
 
     public void PlayTurn()

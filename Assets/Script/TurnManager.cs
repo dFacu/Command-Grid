@@ -73,7 +73,7 @@ public class TurnManager : MonoBehaviour
             pausePanel.SetActive(false);
 
         if (playAgainButton != null)
-            playAgainButton.onClick.AddListener(RestartMatch);
+            playAgainButton.onClick.AddListener(OnPrimaryEndButtonClicked);
 
         if (mainMenuButton != null)
             mainMenuButton.onClick.AddListener(GoToMainMenu);
@@ -212,7 +212,15 @@ public class TurnManager : MonoBehaviour
         {
             player.StartTurn(true);
             CardElementalEffects.ProcessTurnStartBurn(player);
+            EffectZone.ApplyStartTurnZoneDamage(player);
             BattleLogUI.Log($"— Turno {player.turnNumber}: Tu turno —", BattleLogUI.LogCategory.Player);
+
+            if (player.selectedUnit == null)
+            {
+                Unit cmd = player.GetCommanderUnit();
+                if (cmd != null)
+                    player.SelectUnit(cmd);
+            }
 
             // A partir del turno 2, robar 1 carta al comenzar el turno del jugador.
             if (drawCardOnPlayerTurnStart &&
@@ -252,6 +260,7 @@ public class TurnManager : MonoBehaviour
         {
             enemy.StartTurn(false); // recursos del enemigo
             CardElementalEffects.ProcessTurnStartBurn(enemy);
+            EffectZone.ApplyStartTurnZoneDamage(enemy);
             BattleLogUI.Log($"— Turno {enemy.turnNumber}: Turno del rival —", BattleLogUI.LogCategory.Enemy);
         }
 
@@ -302,6 +311,66 @@ public class TurnManager : MonoBehaviour
         bool playerWon = Winner == Owner.Player;
         int turnsPlayed = player != null ? Mathf.Max(1, player.turnNumber) : 1;
 
+        bool isTower = GameModeSession.CurrentMode == GameModeType.Tower && !SelectedDeckSession.IsTutorialMode;
+        TMP_Text primaryBtnLabel = playAgainButton != null ? playAgainButton.GetComponentInChildren<TMP_Text>(true) : null;
+
+        if (isTower)
+        {
+            int floor = GameModeSession.CurrentFloor;
+            string diffLabel = GameModeSession.GetDifficultyLabel(GameModeSession.CurrentDifficulty);
+
+            if (playerWon)
+            {
+                Unit pCmd = player != null ? player.GetCommanderUnit() : null;
+                int remHp = pCmd != null ? Mathf.Max(1, pCmd.health) : 1;
+                int maxHp = pCmd != null ? Mathf.Max(remHp, pCmd.maxHealth) : 15;
+
+                GameModeSession.CompleteCurrentTowerFloor(remHp, maxHp, out int nextHp, out int coins);
+                int best = TowerProgressService.GetBestFloor(GameModeSession.CurrentDifficulty);
+
+                if (gameOverTitleText != null)
+                {
+                    gameOverTitleText.text = $"¡PISO {floor} SUPERADO!";
+                    gameOverTitleText.color = new Color(0.96f, 0.81f, 0.42f, 1f);
+                }
+                if (gameOverSubtitleText != null)
+                {
+                    gameOverSubtitleText.text = $"Venciste a {GameModeSession.CurrentTowerEnemyName}. Descanso: +{GameModeSession.SurvivalHealBetweenFloors} HP ({remHp} → {nextHp}/{maxHp} HP).";
+                }
+                if (gameOverStatsText != null)
+                {
+                    gameOverStatsText.text = $"+{coins} Monedas (Total: {TowerProgressService.GetCoins()})  •  Récord {diffLabel}: Piso {best}";
+                }
+                if (primaryBtnLabel != null)
+                    primaryBtnLabel.text = $"Siguiente Piso ({floor + 1})";
+            }
+            else
+            {
+                int best = TowerProgressService.GetBestFloor(GameModeSession.CurrentDifficulty);
+                if (gameOverTitleText != null)
+                {
+                    gameOverTitleText.text = $"CAÍSTE EN EL PISO {floor}";
+                    gameOverTitleText.color = new Color(0.92f, 0.38f, 0.42f, 1f);
+                }
+                if (gameOverSubtitleText != null)
+                {
+                    gameOverSubtitleText.text = $"Tu ascenso cayó ante {GameModeSession.CurrentTowerEnemyName}.";
+                }
+                if (gameOverStatsText != null)
+                {
+                    gameOverStatsText.text = $"Pisos completados: {Mathf.Max(0, floor - 1)}  •  Récord {diffLabel}: Piso {best}";
+                }
+                if (primaryBtnLabel != null)
+                    primaryBtnLabel.text = "Reintentar (Piso 1)";
+            }
+
+            gameOverPanel.SetActive(true);
+            return;
+        }
+
+        if (primaryBtnLabel != null)
+            primaryBtnLabel.text = "Jugar de nuevo";
+
         if (gameOverTitleText != null)
         {
             gameOverTitleText.text = playerWon ? "¡VICTORIA!" : "DERROTA";
@@ -323,6 +392,20 @@ public class TurnManager : MonoBehaviour
         }
 
         gameOverPanel.SetActive(true);
+    }
+
+    /// <summary>Avanza al siguiente piso en modo Torre (o reinicia desde Piso 1 si perdió), o reinicia en Partida Rápida.</summary>
+    public void OnPrimaryEndButtonClicked()
+    {
+        if (GameModeSession.CurrentMode == GameModeType.Tower && !SelectedDeckSession.IsTutorialMode)
+        {
+            if (Winner == Owner.Player)
+                GameModeSession.AdvanceFloor();
+            else
+                GameModeSession.StartTower(GameModeSession.CurrentDifficulty, 1);
+        }
+
+        RestartMatch();
     }
 
     public void RestartMatch()

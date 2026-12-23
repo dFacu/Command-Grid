@@ -19,10 +19,10 @@ public class ArcRenderer : MonoBehaviour
     void Start()
     {
         arrowInstance = Instantiate(arrowPrefab, transform);
-        arrowInstance.transform.localPosition = Vector3.zero; // Vector3.zero is the same as new Vector3 (0,0,0). This also works for Vector2
+        arrowInstance.transform.localPosition = Vector3.zero; // Posición local inicial en (0, 0, 0).
         InitializeDotPool(poolSize);
 
-        spacingScale = Screen.width / baseScreenWidth; // Scales our dot spacing based on the current width of the screen
+        spacingScale = Screen.width / baseScreenWidth; // Escala la separación de puntos según el ancho actual de pantalla.
     }
 
     void OnEnable()
@@ -50,7 +50,7 @@ public class ArcRenderer : MonoBehaviour
         for (int i = 0; i < numDots && i < dotPool.Count; i++)
         {
             float t = i / (float)numDots;
-            t = Mathf.Clamp(t, 0f, 1f); // Ensure t stays within the range [0, 1]
+            t = Mathf.Clamp(t, 0f, 1f); // Asegura que t se mantenga en el rango [0, 1].
 
             Vector3 position = QuadraticBezierPoint(start, mid, end, t);
             
@@ -66,7 +66,7 @@ public class ArcRenderer : MonoBehaviour
             
         }
 
-        // Deactivate unused dots
+        // Desactivar los puntos que no se estén usando.
         for (int i = numDots - dotsToSkip; i < dotPool.Count; i++)
         {
             if (i > 0)
@@ -82,7 +82,7 @@ public class ArcRenderer : MonoBehaviour
         Vector3 direction = arrowDirection - position;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         angle += arrowAngleAdjustment;
-        arrowInstance.transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward); // The same as (0,0,1)
+        arrowInstance.transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward); // Rotación sobre el eje Z (0, 0, 1).
     }
     
     Vector3 CalculateMidPoint(Vector3 start, Vector3 end)

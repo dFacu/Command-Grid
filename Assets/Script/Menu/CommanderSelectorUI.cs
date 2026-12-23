@@ -3,12 +3,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Permite elegir el Comandante activo en el Menú Principal y muestra su aura pasiva.
+/// Permite elegir el Comandante en el Creador de Mazos mostrando su retrato, estadísticas y habilidad exclusiva.
 /// </summary>
 public class CommanderSelectorUI : MonoBehaviour
 {
     [SerializeField] private Button prevButton;
     [SerializeField] private Button nextButton;
+    [SerializeField] private Image commanderPortraitImage;
     [SerializeField] private TextMeshProUGUI commanderNameText;
     [SerializeField] private TextMeshProUGUI commanderDescText;
 
@@ -18,6 +19,7 @@ public class CommanderSelectorUI : MonoBehaviour
     private void Awake()
     {
         commanders = Resources.LoadAll<CommanderSO>("Commanders");
+        System.Array.Sort(commanders, (a, b) => string.CompareOrdinal(a != null ? a.commanderId : "", b != null ? b.commanderId : ""));
 
         if (prevButton != null)
             prevButton.onClick.AddListener(SelectPrevious);
@@ -48,6 +50,7 @@ public class CommanderSelectorUI : MonoBehaviour
         RefreshView();
     }
 
+    /// <summary>Selecciona el Comandante anterior de la lista.</summary>
     public void SelectPrevious()
     {
         if (commanders == null || commanders.Length == 0) return;
@@ -55,6 +58,7 @@ public class CommanderSelectorUI : MonoBehaviour
         SaveAndRefresh();
     }
 
+    /// <summary>Selecciona el siguiente Comandante de la lista.</summary>
     public void SelectNext()
     {
         if (commanders == null || commanders.Length == 0) return;
@@ -62,6 +66,7 @@ public class CommanderSelectorUI : MonoBehaviour
         SaveAndRefresh();
     }
 
+    /// <summary>Guarda el Comandante elegido en el perfil del jugador y refresca la vista.</summary>
     private void SaveAndRefresh()
     {
         AudioManager.Play(AudioManager.SfxType.Hover, 0.7f);
@@ -71,14 +76,26 @@ public class CommanderSelectorUI : MonoBehaviour
         RefreshView();
     }
 
+    /// <summary>Actualiza el retrato, nombre, vida base y descripción de habilidad del Comandante visible.</summary>
     private void RefreshView()
     {
         if (commanders == null || commanders.Length == 0) return;
         CommanderSO cmd = commanders[currentIndex];
         if (cmd == null) return;
 
+        if (commanderPortraitImage != null)
+        {
+            Sprite sp = cmd.GetDisplayPortrait();
+            commanderPortraitImage.sprite = sp;
+            commanderPortraitImage.preserveAspect = true;
+            commanderPortraitImage.color = sp != null ? Color.white : new Color(1f, 1f, 1f, 0.15f);
+        }
+
         if (commanderNameText != null)
-            commanderNameText.text = $"Comandante: {cmd.commanderName}";
+        {
+            string shieldTag = cmd.startingShield > 0 ? $" · +{cmd.startingShield} Escudo" : string.Empty;
+            commanderNameText.text = $"{cmd.commanderName}  ({cmd.baseMaxHealth} HP{shieldTag})";
+        }
 
         if (commanderDescText != null)
             commanderDescText.text = cmd.description;

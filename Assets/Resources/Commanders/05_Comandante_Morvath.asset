@@ -10,14 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e3750231a806de74ca5fe565932cf001, type: 3}
-  m_Name: Comandante_Vital
+  m_Name: 05_Comandante_Morvath
   m_EditorClassIdentifier: Assembly-CSharp::CommanderSO
-  commanderId: vital
-  commanderName: Comandante Arcano
-  description: "Aura Arcana: +1 PC por turno y +1 de curaci\xF3n."
-  portrait: {fileID: 0}
+  commanderId: 05_morvath
+  commanderName: Morvath, Soberano del Nexus
+  affinityElement: 1
+  description: 'Pulso del Nexus: genera +1 PC adicional en cada turno.'
+  portrait: {fileID: 165921531, guid: fed006d62b2e3344ea27413812f33a5d, type: 3}
   commanderPrefab: {fileID: 3062425546180239302, guid: b41440028ecc5ed45922c3153c8e9cfe, type: 3}
+  baseMaxHealth: 15
+  startingShield: 0
   bonusDamage: 0
-  bonusHeal: 1
+  bonusHeal: 0
   bonusManaPerTurn: 1
   extraMovesPerTurn: 0
+  signatureDeck: {fileID: 11400000, guid: 5ebd1ecf149c73d4fb7aa88c13235013, type: 2}

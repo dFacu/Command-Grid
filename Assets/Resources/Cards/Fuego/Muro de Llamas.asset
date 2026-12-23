@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
   cardName: Muro de Llamas
   type: 2
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: 0798a32b653f38a42a843bfdf1788b82, type: 3}
   cost: 5
   description: "Crea una barrera de fuego en 3 casillas contiguas. No bloquea el
     paso, pero atravesarla o quedarse ah\xED cuesta 4 de da\xF1o y aplica Quemadura."

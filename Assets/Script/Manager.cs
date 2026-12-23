@@ -1,23 +1,32 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
+/// <summary>
+/// Inicializa el tablero y delega la configuración de Comandantes e IA al controlador de modo de partida.
+/// </summary>
 public class Manager : MonoBehaviour
 {
     public static Manager Instance;
 
-    [SerializeField] GameObject Comandante_1;
-    [SerializeField] GameObject Comandante_2;
+    [SerializeField] private GameObject Comandante_1;
+    [SerializeField] private GameObject Comandante_2;
 
     public PlayerResources player;
-
     public IAEnemy iAEnemy;
     public PlayerResources enemy;
+
+    [Header("HUD de Comandantes (Avatares y Nombre Rival)")]
+    public Image playerAvatarImage;
+    public Image enemyAvatarImage;
+    public TMP_Text enemyNameHudText;
 
     private void Awake()
     {
         Instance = this;
     }
 
-    void Start()
+    private void Start()
     {
         if (GridControler.Instance == null)
         {
@@ -26,33 +35,6 @@ public class Manager : MonoBehaviour
         }
 
         GridControler.Instance.DashboardGenerator();
-
-        CommanderSO selectedCommander = PlayerCollectionService.GetSelectedCommander();
-        GameObject playerCommanderPrefab = selectedCommander != null && selectedCommander.commanderPrefab != null
-            ? selectedCommander.commanderPrefab
-            : Comandante_1;
-
-        if (player != null)
-            player.activeCommanderData = selectedCommander;
-
-        if (!GridControler.Instance.AddObjectToGrid(playerCommanderPrefab, new Vector2Int(0, 0), player))
-        {
-            Debug.LogError("Manager: No se pudo instanciar Comandante del jugador en (0, 0).");
-        }
-
-        Vector2Int enemySpawn = new Vector2Int(
-            Mathf.Min(4, GridControler.Instance.width - 1),
-            Mathf.Min(4, GridControler.Instance.height - 1)
-        );
-
-        if (!GridControler.Instance.AddObjectToGrid(Comandante_2, enemySpawn, enemy))
-        {
-            Debug.LogError($"Manager: No se pudo instanciar Comandante_2 en {enemySpawn}.");
-        }
-
-        if (iAEnemy != null && iAEnemy.deckManager != null)
-        {
-            iAEnemy.InitPlayer(iAEnemy.deckManager.allCards);
-        }
+        TowerMatchController.ConfigureMatch(this, Comandante_1, Comandante_2);
     }
 }

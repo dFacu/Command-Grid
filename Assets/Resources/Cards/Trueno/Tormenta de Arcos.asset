@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Todo el tablero: hace 4 de da\xF1o a todos los enemigos y 6 de da\xF1o
     a los que est\xE9n en bordes/esquinas o con estado Cargado."
   effectType: 8
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 4
   distance: 99
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 2
   areaSize: 10
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: Legendaria
   particlePrefab: {fileID: 0}

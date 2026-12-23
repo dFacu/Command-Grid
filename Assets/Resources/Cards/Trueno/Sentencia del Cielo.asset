@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Cualquier casilla: hace 6 de da\xF1o a un objetivo. Si estaba Cargado
     o mojado en Agua, lo deja Aturdido 1 turno."
   effectType: 3
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 6
   distance: 99
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 0
   areaSize: 0
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: "\xC9pica"
   particlePrefab: {fileID: 0}

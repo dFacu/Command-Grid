@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
   cardName: Llamarada
   type: 1
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: f158cdd3a96d35c4692f1a383770b775, type: 3}
   cost: 2
   description: "Hace 3 de da\xF1o a un objetivo y aplica Quemadura (1 da\xF1o por
     turno, 2 turnos)."

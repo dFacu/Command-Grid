@@ -1,0 +1,297 @@
+fileFormatVersion: 2
+guid: 4a7d528255dd13e41b5578769a48daf0
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Sprite de arquero arcano en seis fases_1
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 80
+        width: 339
+        height: 536
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0fc60f62122298d4097a958dda1dfbb2
+      internalID: 740693316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite de arquero arcano en seis fases_2
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 79
+        width: 343
+        height: 556
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c78f6230b82a5734881452d1b967be0b
+      internalID: 221343468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite de arquero arcano en seis fases_3
+      rect:
+        serializedVersion: 2
+        x: 1098
+        y: 80
+        width: 346
+        height: 539
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 694d7dce60ada4845a1f0e8360233a9f
+      internalID: 1415403263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite de arquero arcano en seis fases_6
+      rect:
+        serializedVersion: 2
+        x: 1459
+        y: 80
+        width: 345
+        height: 537
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41917d4be0c62064687c7198fe288e84
+      internalID: -1904675621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite de arquero arcano en seis fases_8
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 81
+        width: 340
+        height: 533
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: deffe11c8615e3b42893ae072989be7a
+      internalID: -763726159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite de arquero arcano en seis fases_11
+      rect:
+        serializedVersion: 2
+        x: 1819
+        y: 79
+        width: 353
+        height: 534
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8336fb35e70cf6c4c94b0e7176eec81c
+      internalID: 1928495917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 99b741e2075314d4682d40ae03c42f57
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Sprite de arquero arcano en seis fases_0: -1621736996
+      Sprite de arquero arcano en seis fases_1: 740693316
+      Sprite de arquero arcano en seis fases_10: 1105481818
+      Sprite de arquero arcano en seis fases_11: 1928495917
+      Sprite de arquero arcano en seis fases_12: -379904585
+      Sprite de arquero arcano en seis fases_13: -1186926573
+      Sprite de arquero arcano en seis fases_14: -309413863
+      Sprite de arquero arcano en seis fases_15: -1874045786
+      Sprite de arquero arcano en seis fases_16: -1763765749
+      Sprite de arquero arcano en seis fases_17: -611277986
+      Sprite de arquero arcano en seis fases_18: 1310650341
+      Sprite de arquero arcano en seis fases_19: 403830875
+      Sprite de arquero arcano en seis fases_2: 221343468
+      Sprite de arquero arcano en seis fases_20: 1409283557
+      Sprite de arquero arcano en seis fases_21: -1256875387
+      Sprite de arquero arcano en seis fases_22: -1761667645
+      Sprite de arquero arcano en seis fases_23: 1778501097
+      Sprite de arquero arcano en seis fases_24: -277325984
+      Sprite de arquero arcano en seis fases_25: 853355195
+      Sprite de arquero arcano en seis fases_26: -1810512639
+      Sprite de arquero arcano en seis fases_27: 333366545
+      Sprite de arquero arcano en seis fases_28: -1344881248
+      Sprite de arquero arcano en seis fases_29: -482664459
+      Sprite de arquero arcano en seis fases_3: 1415403263
+      Sprite de arquero arcano en seis fases_30: -1119192014
+      Sprite de arquero arcano en seis fases_31: -445728793
+      Sprite de arquero arcano en seis fases_32: -593201912
+      Sprite de arquero arcano en seis fases_4: -2058953708
+      Sprite de arquero arcano en seis fases_5: 569038424
+      Sprite de arquero arcano en seis fases_6: -1904675621
+      Sprite de arquero arcano en seis fases_7: 107209329
+      Sprite de arquero arcano en seis fases_8: -763726159
+      Sprite de arquero arcano en seis fases_9: -1289656404
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

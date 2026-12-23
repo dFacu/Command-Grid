@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Hace 3 de da\xF1o a un objetivo y salta hasta a 2 enemigos cercanos
     (a 1 o 2 casillas), haci\xE9ndoles 2 de da\xF1o a cada uno."
   effectType: 3
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 3
   distance: 3
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 0
   areaSize: 0
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: Rara
   particlePrefab: {fileID: 0}

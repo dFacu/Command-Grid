@@ -15,7 +15,7 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Botones principales")]
     [SerializeField] private GameObject mainMenuPanel;
-    [SerializeField] private Button playButton;
+    //[SerializeField] private Button playButton;
     [SerializeField] private Button chooseDeckButton;
     [SerializeField] private Button tutorialButton;
     [SerializeField] private Button quitButton;
@@ -49,9 +49,6 @@ public class MainMenuController : MonoBehaviour
         Time.timeScale = 1f;
         PlayerCollectionService.EnsureWelcomeGiftGranted();
         EnsureDeckPresetsLoaded();
-
-        if (playButton != null)
-            playButton.onClick.AddListener(OnPlayClicked);
 
         if (chooseDeckButton != null)
             chooseDeckButton.onClick.AddListener(OpenDeckModal);
@@ -119,6 +116,18 @@ public class MainMenuController : MonoBehaviour
         {
             fadeOverlay.gameObject.SetActive(true);
             StartCoroutine(FadeFromBlack());
+        }
+
+        if (CustomDeckService.HasCustomDeck)
+        {
+            List<CardSO> custom = CustomDeckService.LoadCustomDeck();
+            if (custom != null && custom.Count > 0)
+            {
+                SelectedDeckSession.SetCustomDeck("Mazo Personalizado", custom);
+                if (selectedDeckLabel != null)
+                    selectedDeckLabel.text = $"Mazo: Personalizado ({custom.Count})";
+                return;
+            }
         }
 
         if (deckPresets.Count >= 2)
@@ -322,6 +331,7 @@ public class MainMenuController : MonoBehaviour
             mainMenuPanel.SetActive(true);
     }
 
+    /// <summary>Inicia la carga de la partida respetando el mazo personalizado o el combinado activo.</summary>
     public void OnPlayClicked()
     {
         if (isTransitioning)
@@ -329,10 +339,20 @@ public class MainMenuController : MonoBehaviour
 
         AudioManager.Play(AudioManager.SfxType.CardPlay, 0.85f);
 
-        if (deckPresets.Count >= 2)
+        if (CustomDeckService.HasCustomDeck)
+        {
+            List<CardSO> custom = CustomDeckService.LoadCustomDeck();
+            if (custom != null && custom.Count > 0)
+                SelectedDeckSession.SetCustomDeck("Mazo Personalizado", custom);
+        }
+        else if (deckPresets.Count >= 2)
+        {
             SelectedDeckSession.SetCombinedDecks(deckPresets[primaryDeckIndex], deckPresets[secondaryDeckIndex]);
+        }
         else if (deckPresets.Count == 1)
+        {
             SelectedDeckSession.SetDeck(deckPresets[0]);
+        }
 
         SelectedDeckSession.SetTutorialMode(false);
         StartCoroutine(LoadGameRoutine());

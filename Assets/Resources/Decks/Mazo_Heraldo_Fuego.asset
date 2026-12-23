@@ -13,22 +13,22 @@ MonoBehaviour:
   m_Name: Mazo_Heraldo_Fuego
   m_EditorClassIdentifier: Assembly-CSharp::DeckPresetSO
   deckName: Cenizas del Heraldo
-  description: "Estilo Fuego: Heraldo del Vac\xEDo, da\xF1o \xEDgneo explosivo y
-    Dominio de las Cenizas."
-  accentColor: {r: 0.96, g: 0.44, b: 0.24, a: 1}
+  description: 'Ofensiva ardiente: quemaduras acumulativas, zonas de fuego e impactos
+    explosivos.'
+  accentColor: {r: 0.95, g: 0.38, b: 0.22, a: 1}
   icon: {fileID: 21300000, guid: 635b4e5c42c07cc4992cdd0e4b48d824, type: 3}
   isSubDeck: 1
   cards:
   - {fileID: 11400000, guid: 76aa7dc5344a9d94b96b0ad2c47328c5, type: 2}
-  - {fileID: 11400000, guid: 88071611196cd4442a4c02224a71f413, type: 2}
-  - {fileID: 11400000, guid: 88071611196cd4442a4c02224a71f413, type: 2}
-  - {fileID: 11400000, guid: 931cb1011c78dd14eaf51014a8f08a9e, type: 2}
-  - {fileID: 11400000, guid: 931cb1011c78dd14eaf51014a8f08a9e, type: 2}
-  - {fileID: 11400000, guid: 6e89c9677361768419e7074c6ee52132, type: 2}
-  - {fileID: 11400000, guid: 6e89c9677361768419e7074c6ee52132, type: 2}
-  - {fileID: 11400000, guid: 0b1b124037927374fb28833717575262, type: 2}
-  - {fileID: 11400000, guid: b05961e4739ed8d458f44bca5ab2fbe3, type: 2}
-  - {fileID: 11400000, guid: b05961e4739ed8d458f44bca5ab2fbe3, type: 2}
-  - {fileID: 11400000, guid: 1f9570c646acb0f4ca3a36aea713cdf0, type: 2}
-  - {fileID: 11400000, guid: 1f9570c646acb0f4ca3a36aea713cdf0, type: 2}
   - {fileID: 11400000, guid: 76aa7dc5344a9d94b96b0ad2c47328c5, type: 2}
+  - {fileID: 11400000, guid: 90797f84ccf28374d84f3cfa16914442, type: 2}
+  - {fileID: 11400000, guid: 90797f84ccf28374d84f3cfa16914442, type: 2}
+  - {fileID: 11400000, guid: 7e2a90f781a63264f84553efc58c09e8, type: 2}
+  - {fileID: 11400000, guid: 7e2a90f781a63264f84553efc58c09e8, type: 2}
+  - {fileID: 11400000, guid: 6f65d74625043db4f9bfe970e36821ab, type: 2}
+  - {fileID: 11400000, guid: b05cb6f5dd1c3a447a3e3f8c94ab01cf, type: 2}
+  - {fileID: 11400000, guid: b05cb6f5dd1c3a447a3e3f8c94ab01cf, type: 2}
+  - {fileID: 11400000, guid: 91b28483f72e81b47b40c24ec84bb70c, type: 2}
+  - {fileID: 11400000, guid: 292ed74f9c59dd643ace5ac32c7a962f, type: 2}
+  - {fileID: 11400000, guid: 32e0667ceb1da3a408da29835cb390be, type: 2}
+  - {fileID: 11400000, guid: a8e991b1d5e3a534382947312c0cdf27, type: 2}

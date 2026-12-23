@@ -94,6 +94,7 @@ public class DeckCardRowUI : MonoBehaviour, IPointerEnterHandler, IPointerClickH
             case Element.Water: return "Agua";
             case Element.Earth: return "Tierra";
             case Element.Air: return "Aire";
+            case Element.Thunder: return "Trueno";
             case Element.All: return "Todos";
             default: return "Neutral";
         }
@@ -107,6 +108,7 @@ public class DeckCardRowUI : MonoBehaviour, IPointerEnterHandler, IPointerClickH
             case Element.Water: return new Color(0.28f, 0.64f, 0.96f, 1f);
             case Element.Earth: return new Color(0.80f, 0.62f, 0.30f, 1f);
             case Element.Air: return new Color(0.36f, 0.84f, 0.76f, 1f);
+            case Element.Thunder: return new Color(0.76f, 0.56f, 1f, 1f);
             case Element.All: return new Color(0.94f, 0.78f, 0.38f, 1f);
             default: return new Color(0.66f, 0.64f, 0.68f, 1f);
         }

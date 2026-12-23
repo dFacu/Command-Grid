@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Hace 4 de da\xF1o directo al objetivo y al final del turno cae un
     rayo que hace 2 de da\xF1o en cruz (4 casillas adyacentes)."
   effectType: 3
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 4
   distance: 6
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 1
   areaSize: 1
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: "\xC9pica"
   particlePrefab: {fileID: 0}

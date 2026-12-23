@@ -36,11 +36,11 @@ public class PositionObject : MonoBehaviour
             float height = 2f * mainCamera.orthographicSize;
             float width = height * mainCamera.aspect;
 
-            // Calculate segment size
+            // Calcular el tamaño de cada segmento.
             float segmentWidth = width / widthDivider;
             float segmentHeight = height / heightDivider;
 
-            // Calculate new position based on segments
+            // Calcular la nueva posición en base a los segmentos.
             float newX = (segmentWidth * (widthMultiplier - 0.5f)) - (width / 2);
             float newY = (segmentHeight * (heightMultiplier - 0.5f)) - (height / 2);
 

@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "L\xEDnea de 1x4: atraviesa unidades haciendo 2 de da\xF1o a todas
     las unidades enemigas en l\xEDnea recta (ignora muros de Tierra)."
   effectType: 8
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 2
   distance: 4
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 4
   areaSize: 1
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: Rara
   particlePrefab: {fileID: 0}

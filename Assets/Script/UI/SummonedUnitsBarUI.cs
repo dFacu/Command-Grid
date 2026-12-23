@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Instancia tarjetas Prefab de unidades invocadas debajo del HUD del Comandante.
+/// Instancia tarjetas Prefab de unidades invocadas debajo del HUD del Comandante (Jugador o IA).
 /// </summary>
 public class SummonedUnitsBarUI : MonoBehaviour
 {
+    [SerializeField] private Owner barOwner = Owner.Player;
     [SerializeField] private Transform slotsContainer;
     [SerializeField] private SummonedUnitSlot slotPrefab;
 
@@ -21,9 +22,17 @@ public class SummonedUnitsBarUI : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>Sincroniza las tarjetas laterales con las unidades invocadas vivas del bando configurado.</summary>
     public void Refresh()
     {
-        if (slotsContainer == null || slotPrefab == null || Manager.Instance == null || Manager.Instance.player == null)
+        if (slotsContainer == null || slotPrefab == null || Manager.Instance == null)
+            return;
+
+        PlayerResources ownerRes = barOwner == Owner.Player
+            ? Manager.Instance.player
+            : Manager.Instance.enemy;
+
+        if (ownerRes == null)
             return;
 
         for (int i = 0; i < spawnedSlots.Count; i++)
@@ -33,12 +42,11 @@ public class SummonedUnitsBarUI : MonoBehaviour
         }
         spawnedSlots.Clear();
 
-        PlayerResources player = Manager.Instance.player;
-        Unit commander = player.GetCommanderUnit();
+        Unit commander = ownerRes.GetCommanderUnit();
 
-        for (int i = 0; i < player.units.Count; i++)
+        for (int i = 0; i < ownerRes.units.Count; i++)
         {
-            GameObject unitObj = player.units[i];
+            GameObject unitObj = ownerRes.units[i];
             if (unitObj == null) continue;
 
             Unit u = unitObj.GetComponent<Unit>();
@@ -46,7 +54,8 @@ public class SummonedUnitsBarUI : MonoBehaviour
                 continue;
 
             SummonedUnitSlot slot = Instantiate(slotPrefab, slotsContainer);
-            slot.Bind(u, player.selectedUnit == u);
+            bool isSelected = barOwner == Owner.Player && ownerRes.selectedUnit == u;
+            slot.Bind(u, isSelected);
             spawnedSlots.Add(slot);
         }
     }

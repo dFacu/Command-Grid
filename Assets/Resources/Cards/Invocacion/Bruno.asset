@@ -10,17 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62ecfd6abd1db8849ad741e2ab01324a, type: 3}
-  m_Name: Mago
+  m_Name: Bruno
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
-  cardName: Mago
+  cardName: Bruno
   type: 0
-  image: {fileID: 21300000, guid: ebacf570ea42d424fb81f6dca197839b, type: 3}
-  cost: 8
-  description: Invoca un Mago aliado al tablero.
+  image: {fileID: 21300000, guid: 2ec10d81a7fcb4d4d8a6e8c41347a455, type: 3}
+  cost: 2
+  description: 'Trueno: explorador veloz (movimiento 4) que domina las cartas de
+    Flecha y Trueno.'
   effectType: 0
-  elements: 0
+  elements: 6
   targetElement: 0
-  value: 0
+  value: 12
   distance: 0
   duration: 0
   areaShape: 0
@@ -29,6 +30,6 @@ MonoBehaviour:
   favoredElement: 0
   effectForOtherElements: 0
   excludedElement: 0
-  prefab: {fileID: 3512970408017019576, guid: 0ea9a378adb96fe4595724618467c8a6, type: 3}
-  rarity: 
-  particlePrefab: {fileID: 9157105887711914197, guid: c4f829cb7dd4b864caf8832ec5b1ee55, type: 3}
+  prefab: {fileID: 3512970408017019576, guid: 0d7a09476d77ba1488b5764bf1e28887, type: 3}
+  rarity: cc
+  particlePrefab: {fileID: 4772634663576830964, guid: e1385af346f4e624eb313ec1ea4fcd7e, type: 3}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
   cardName: Ascua Veloz
   type: 1
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: 873675b6ac69f6a4e8ebedb2af99291e, type: 3}
   cost: 1
   description: "Hace 2 de da\xF1o a un objetivo. Si el objetivo ya est\xE1 Quemado,
     hace 3 de da\xF1o."

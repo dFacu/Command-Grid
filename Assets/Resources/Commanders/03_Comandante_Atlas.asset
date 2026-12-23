@@ -10,14 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e3750231a806de74ca5fe565932cf001, type: 3}
-  m_Name: Comandante_Valor
+  m_Name: 03_Comandante_Atlas
   m_EditorClassIdentifier: Assembly-CSharp::CommanderSO
-  commanderId: valor
-  commanderName: Comandante del Valor
-  description: "Aura de Guerra: +1 de da\xF1o en ataques mientras est\xE1 vivo."
-  portrait: {fileID: 0}
+  commanderId: 03_atlas
+  commanderName: "Atlas, Basti\xF3n Eterno"
+  affinityElement: 5
+  description: "Coraza Tel\xFArica: entra al combate con 18 HP m\xE1ximos y +3 de
+    Escudo inicial."
+  portrait: {fileID: -232455886, guid: e106626d5342a8c44a109c56cba0add6, type: 3}
   commanderPrefab: {fileID: 3062425546180239302, guid: 0b3b40a27d2e39d448018ba260c56ea3, type: 3}
-  bonusDamage: 1
+  baseMaxHealth: 18
+  startingShield: 3
+  bonusDamage: 0
   bonusHeal: 0
   bonusManaPerTurn: 0
   extraMovesPerTurn: 0
+  signatureDeck: {fileID: 11400000, guid: 2c894a8a5d65d8344993d2294bc86e96, type: 2}

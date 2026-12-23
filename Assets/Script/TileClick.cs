@@ -10,7 +10,9 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
     public bool hasTrap = false;
     public int trapDamage = 0;
+    public int trapSplashDamage = 0;
     public bool trapImmobilizes = false;
+    public bool trapDrainsMana = false;
     public PlayerResources trapOwner;
 
     public bool hasObstacle = false;
@@ -85,7 +87,9 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
         if (!hasTrap) return;
         hasTrap = false;
         trapDamage = 0;
+        trapSplashDamage = 0;
         trapImmobilizes = false;
+        trapDrainsMana = false;
         trapOwner = null;
         Renderer cellRenderer = GetComponent<Renderer>();
         if (cellRenderer != null)
@@ -135,10 +139,15 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
             return;
 
         int damage = trapDamage;
+        int splash = trapSplashDamage;
         bool immobilize = trapImmobilizes;
+        bool drainsMana = trapDrainsMana;
+        PlayerResources ownerOfTrap = trapOwner;
         hasTrap = false;
         trapDamage = 0;
+        trapSplashDamage = 0;
         trapImmobilizes = false;
+        trapDrainsMana = false;
         trapOwner = null;
 
         Renderer cellRenderer = GetComponent<Renderer>();
@@ -148,6 +157,26 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
         unit.TakeDamage(damage);
         if (immobilize)
             unit.Petrify(1);
+        if (drainsMana && unit.owner != null)
+            unit.owner.pendingManaPenalty += 1;
+
+        if (splash > 0 && GridControler.Instance != null)
+        {
+            Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                TileClick adj = GridControler.Instance.GetTile(cellCoords + dirs[i]);
+                if (adj != null && adj.unitInCell != null)
+                {
+                    Unit adjUnit = adj.unitInCell.GetComponent<Unit>();
+                    if (adjUnit != null && !adjUnit.IsImmuneToCardEffects() &&
+                        (ownerOfTrap == null || adjUnit.owner == null || adjUnit.owner.ownerType != ownerOfTrap.ownerType))
+                    {
+                        adjUnit.TakeDamage(splash);
+                    }
+                }
+            }
+        }
         Debug.Log($"¡Trampa activada! {unit.name} recibió {damage} de daño.");
         BattleLogUI.Log($"¡Trampa activada sobre {unit.name.Replace("(Clone)", "").Trim()} (-{damage} HP)!", BattleLogUI.LogCategory.System);
     }
@@ -175,6 +204,16 @@ public class TileClick : MonoBehaviour, IPointerClickHandler
 
         if (Manager.Instance != null && Manager.Instance.player != null)
         {
+            if (unitInCell != null)
+            {
+                Unit unitOnTile = unitInCell.GetComponent<Unit>();
+                if (unitOnTile != null && unitOnTile.owner == Manager.Instance.player)
+                {
+                    Manager.Instance.player.SelectUnit(unitOnTile);
+                    return;
+                }
+            }
+
             Manager.Instance.player.TryMoveOrAttack(cellCoords);
         }
     }

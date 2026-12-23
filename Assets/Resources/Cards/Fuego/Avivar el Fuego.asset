@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
   cardName: Avivar el Fuego
   type: 1
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: da14a7992d6ebd145b4897c85701c221, type: 3}
   cost: 4
   description: "Detona las Quemaduras de un enemigo: recibe 4 de da\xF1o inmediato
     (m\xE1s 1 por cada turno de quemadura que le quedaba)."

@@ -1,9 +1,13 @@
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>
+/// Herramienta de Editor para generar o actualizar las 10 cartas del elemento Fuego.
+/// </summary>
 public static class CreateFireCardsTool
 {
-    [MenuItem("Tools/Command Grid/Create Fire Cards")]
+    /// <summary>Crea los 10 assets CardSO de Fuego en Assets/Resources/Cards/Fuego.</summary>
+    [MenuItem("Tools/Command Grid/Crear Cartas de Fuego")]
     public static void CreateAll()
     {
         const string folder = "Assets/Resources/Cards/Fuego";

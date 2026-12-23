@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Hace 2 de da\xF1o a un objetivo. Si el objetivo est\xE1 en el mismo
     eje (fila o columna) que tu unidad, hace +1 de da\xF1o."
   effectType: 3
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 2
   distance: 4
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 0
   areaSize: 0
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: "Com\xFAn"
   particlePrefab: {fileID: 0}

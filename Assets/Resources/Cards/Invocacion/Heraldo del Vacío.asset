@@ -18,7 +18,7 @@ MonoBehaviour:
   cost: 2
   description: "Fuego: +1 da\xF1o \xEDgneo. Reacciona (-1 HP) al enemigo adyacente."
   effectType: 0
-  elements: 0
+  elements: 2
   targetElement: 0
   value: 0
   distance: 0

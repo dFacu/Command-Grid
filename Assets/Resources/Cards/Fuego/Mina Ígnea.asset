@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSO
   cardName: "Mina \xCDgnea"
   type: 2
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: d4827394255e59040894a536a24d8193, type: 3}
   cost: 3
   description: "Oculta en una casilla vac\xEDa. Cuando un rival la pisa, explota
     haciendo 3 de da\xF1o a esa casilla y 1 de da\xF1o a las 4 adyacentes (cruz)."

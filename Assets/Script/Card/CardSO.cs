@@ -48,7 +48,8 @@ public enum Element
     Fire,
     Water,
     Air,
-    Earth
+    Earth,
+    Thunder
 }
 
 public enum AreaShape

@@ -27,6 +27,10 @@ public class DeckManager : MonoBehaviour
         {
             allCards = new List<CardSO>(SelectedDeckSession.SelectedCards);
         }
+        else if (CustomDeckService.HasCustomDeck)
+        {
+            allCards = CustomDeckService.LoadCustomDeck();
+        }
 
         allCards = DeckRules.SanitizeDeck(allCards, "Mazo Jugador");
 

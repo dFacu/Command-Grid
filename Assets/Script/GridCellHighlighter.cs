@@ -139,9 +139,12 @@ public class GridCellHighlighter : MonoBehaviour
         if (TurnManager.Instance != null &&
             (TurnManager.Instance.IsGameOver || TurnManager.Instance.currentTurn == TurnState.EnemyTurn))
         {
-            ApplyColor(gridCell.hasTrap
-                ? new Color(0.2f, 0.8f, 1f, 0.35f)
-                : (isMouseHovered ? new Color(highlightColor.r, highlightColor.g, highlightColor.b, 0.24f) : originalColor));
+            if (gridCell.hasTrap)
+                ApplyColor(new Color(0.2f, 0.8f, 1f, 0.35f));
+            else if (EffectZone.TryGetZoneColorAt(gridCell.cellCoords, out Color enemyTurnZoneCol))
+                ApplyColor(enemyTurnZoneCol);
+            else
+                ApplyColor(isMouseHovered ? new Color(highlightColor.r, highlightColor.g, highlightColor.b, 0.24f) : originalColor);
             return;
         }
 
@@ -151,12 +154,9 @@ public class GridCellHighlighter : MonoBehaviour
 
         if (selectedUnit != null && selectedUnit.CanAct() && !selectedUnit.hasMovedThisTurn)
         {
-            int distance = Mathf.Abs(gridCell.cellCoords.x - selectedUnit.currentCell.x) +
-                           Mathf.Abs(gridCell.cellCoords.y - selectedUnit.currentCell.y);
+            int distance = GridControler.GetGridDistance(gridCell.cellCoords, selectedUnit.currentCell);
 
-            int availableMovement = EffectZone.GetMovementRange(selectedUnit, gridCell.cellCoords);
-
-            if (gridCell.IsFree() && distance > 0 && distance <= availableMovement)
+            if (selectedUnit.CanMoveToCell(gridCell))
             {
                 float alpha = isMouseHovered ? 0.42f : 0.22f;
                 ApplyColor(new Color(posColor.r, posColor.g, posColor.b, alpha));
@@ -178,6 +178,12 @@ public class GridCellHighlighter : MonoBehaviour
         if (gridCell.hasTrap)
         {
             ApplyColor(new Color(0.2f, 0.8f, 1f, 0.35f));
+            return;
+        }
+
+        if (EffectZone.TryGetZoneColorAt(gridCell.cellCoords, out Color activeZoneColor))
+        {
+            ApplyColor(activeZoneColor);
             return;
         }
 
@@ -255,9 +261,15 @@ public class GridCellHighlighter : MonoBehaviour
                 return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects() &&
                        unitOnTile.owner != null && unitOnTile.owner.ownerType != player.ownerType;
 
+            case EffectType.Earthquake:
+                return sourceUnit != null && sourceUnit.CanAct() && sourceUnit.CanUseCardElement(card);
+
             case EffectType.TeamHeal:
                 if (sourceUnit == null || !sourceUnit.CanAct() || !sourceUnit.CanUseCardElement(card))
                     return false;
+
+                if (card.cardName == "Tsunami")
+                    return true;
 
                 Unit healTarget = tile.unitInCell != null ? tile.unitInCell.GetComponent<Unit>() : null;
                 return healTarget != null && !healTarget.IsImmuneToCardEffects() &&
@@ -277,25 +289,16 @@ public class GridCellHighlighter : MonoBehaviour
                 if (!freeOrSelf)
                     return false;
 
-                bool globalRange = EffectZone.IsUnitInsideNexus(sourceUnit);
-                float tpDist = Vector2Int.Distance(sourceUnit.currentCell, tile.cellCoords);
-                return globalRange || tpDist <= card.distance;
+                return GridControler.IsCellInCardCastRange(card, sourceUnit, tile.cellCoords);
 
             default:
                 if (sourceUnit == null || !sourceUnit.CanAct() || !sourceUnit.CanUseCardElement(card))
                     return false;
 
-                if (card.effectType == EffectType.Trap)
-                {
-                    if (tile.hasTrap)
-                        return false;
+                if (card.effectType == EffectType.Trap && tile.hasTrap)
+                    return false;
 
-                    if (EffectZone.IsUnitInsideEarthBastion(sourceUnit))
-                        return true;
-                }
-
-                float dist = Vector2.Distance(sourceUnit.currentCell, tile.cellCoords);
-                return dist <= card.distance;
+                return GridControler.IsCellInCardCastRange(card, sourceUnit, tile.cellCoords);
         }
     }
 
@@ -316,12 +319,15 @@ public class GridCellHighlighter : MonoBehaviour
 
             case EffectType.Petrify:
             case EffectType.Damage:
+            case EffectType.Debuff:
+            case EffectType.Earthquake:
                 return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects() &&
                        unitOnTile.owner != null && unitOnTile.owner.ownerType != player.ownerType;
 
             case EffectType.Heal:
             case EffectType.TeamHeal:
             case EffectType.Shield:
+            case EffectType.Buff:
             case EffectType.Ascension:
                 return unitOnTile != null && !unitOnTile.IsImmuneToCardEffects() &&
                        unitOnTile.owner != null && unitOnTile.owner.ownerType == player.ownerType;
@@ -350,9 +356,12 @@ public class GridCellHighlighter : MonoBehaviour
             return manhattan <= card.areaSize;
         }
 
-        if (card.effectType == EffectType.DamageArea || card.effectType == EffectType.Terrain)
+        if (card.effectType == EffectType.DamageArea ||
+            card.effectType == EffectType.Terrain ||
+            (card.effectType == EffectType.Obstacle && card.areaShape == AreaShape.Line3))
         {
-            return GridControler.IsWithinArea(centerCell, candidateCell, card.areaShape, card.areaSize);
+            Vector2Int? origin = previewSource != null ? (Vector2Int?)previewSource.currentCell : null;
+            return GridControler.IsWithinCardArea(origin, centerCell, candidateCell, card);
         }
 
         return false;

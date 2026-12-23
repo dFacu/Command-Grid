@@ -273,6 +273,9 @@ public class CardUI : MonoBehaviour
             case Element.Air:
                 baseElementFrameColor = new Color(0.64f, 0.92f, 0.86f, 1f);
                 break;
+            case Element.Thunder:
+                baseElementFrameColor = new Color(0.76f, 0.56f, 1f, 1f);
+                break;
             case Element.All:
                 baseElementFrameColor = new Color(0.94f, 0.79f, 0.48f, 1f);
                 break;

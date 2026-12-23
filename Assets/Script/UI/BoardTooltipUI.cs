@@ -340,6 +340,7 @@ public class BoardTooltipUI : MonoBehaviour
             case Element.Water: return "Agua";
             case Element.Earth: return "Tierra";
             case Element.Air: return "Aire";
+            case Element.Thunder: return "Trueno";
             case Element.All: return "Todos";
             default: return "Neutral";
         }

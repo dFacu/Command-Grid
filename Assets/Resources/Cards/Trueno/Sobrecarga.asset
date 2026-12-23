@@ -19,7 +19,7 @@ MonoBehaviour:
   description: "Tu pr\xF3xima carta de Flecha o Trueno este turno hace +2 de da\xF1o
     y robas 1 carta."
   effectType: 5
-  elements: 4
+  elements: 6
   targetElement: 0
   value: 2
   distance: 1
@@ -27,9 +27,9 @@ MonoBehaviour:
   areaShape: 0
   areaSize: 0
   effectForFavoredElement: 0
-  favoredElement: 4
+  favoredElement: 6
   effectForOtherElements: 0
-  excludedElement: 4
+  excludedElement: 6
   prefab: {fileID: 0}
   rarity: "Com\xFAn"
   particlePrefab: {fileID: 0}

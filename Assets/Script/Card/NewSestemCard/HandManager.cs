@@ -6,14 +6,14 @@ using System;
 public class HandManager : MonoBehaviour
 {
     public DeckManager deckManager;
-    public GameObject cardPrefab; //Assign card prefab in inspector
-    public Transform handTransform; //Root of the hand position
+    public GameObject cardPrefab; // Prefab de carta asignado en el Inspector.
+    public Transform handTransform; // Raíz donde se posicionan las cartas de la mano.
     public float fanSpread = 7.5f;
 
     public float cardSpacing = 100f;
     public float verticalSpacing = 100f;
     public int maxHandSize;
-    public List<GameObject> cardsInHand = new List<GameObject>(); //Hold a list of the card objects in our hand
+    public List<GameObject> cardsInHand = new List<GameObject>(); // Lista de objetos de carta actualmente en la mano.
 
     void Start()
     {
@@ -28,11 +28,11 @@ public class HandManager : MonoBehaviour
     public void AddCardToHand(CardSO cardData)
     {
 
-        //Instantiate the card
+        // Instanciar la carta en la mano.
         GameObject newCard = Instantiate(cardPrefab, handTransform.position, Quaternion.identity, handTransform);
         cardsInHand.Add(newCard);
 
-        //Set the CardData of the instantiated card
+        // Cargar los datos (CardSO) en la carta instanciada.
         newCard.GetComponent<CardUI>().LoadCard(cardData);
 
 
@@ -62,10 +62,10 @@ public class HandManager : MonoBehaviour
 
             float horizontalOffset = (cardSpacing * (i - (cardCount - 1) / 2f));
 
-            float normalizedPosition = (2f * i / (cardCount - 1) - 1f); //Normalize card position between -1, 1
+            float normalizedPosition = (2f * i / (cardCount - 1) - 1f); // Normaliza la posición de la carta entre -1 y 1.
             float verticalOffset = verticalSpacing * (1 - normalizedPosition * normalizedPosition);
 
-            //Set card position
+            // Asignar la posición local de la carta en el abanico.
             cardsInHand[i].transform.localPosition = new Vector3(horizontalOffset, verticalOffset, 0f);
         }
     }

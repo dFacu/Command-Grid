@@ -1,9 +1,13 @@
 using UnityEditor;
 using UnityEngine;
 
+/// <summary>
+/// Herramienta de Editor para generar o actualizar las 10 cartas del elemento Trueno.
+/// </summary>
 public static class CreateThunderCardsTool
 {
-    [MenuItem("Tools/Command Grid/Create Thunder Cards")]
+    /// <summary>Crea los 10 assets CardSO de Trueno en Assets/Resources/Cards/Trueno.</summary>
+    [MenuItem("Tools/Command Grid/Crear Cartas de Trueno")]
     public static void CreateAll()
     {
         const string folder = "Assets/Resources/Cards/Trueno";
@@ -73,7 +77,7 @@ public static class CreateThunderCardsTool
         card.cardName = cardName;
         card.type = type;
         card.effectType = effectType;
-        card.elements = Element.Air;
+        card.elements = Element.Thunder;
         card.cost = cost;
         card.value = value;
         card.distance = distance;
@@ -81,9 +85,9 @@ public static class CreateThunderCardsTool
         card.areaShape = areaShape;
         card.areaSize = areaSize;
         card.effectForFavoredElement = favoredEffect;
-        card.favoredElement = Element.Air;
+        card.favoredElement = Element.Thunder;
         card.effectForOtherElements = otherEffect;
-        card.excludedElement = Element.Air;
+        card.excludedElement = Element.Thunder;
         card.rarity = rarity;
         card.description = description;
 

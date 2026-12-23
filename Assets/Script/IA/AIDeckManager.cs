@@ -12,13 +12,17 @@ public class AIDeckManager : MonoBehaviour
     public int maxHandSize = 12;
     public int currentHandSize;
 
+    private bool isInitialized;
+
     private void Start()
     {
-        InitializeDeck();
+        if (!isInitialized)
+            InitializeDeck();
     }
 
     public void InitializeDeck()
     {
+        isInitialized = true;
         deck.Clear();
         discard.Clear();
 

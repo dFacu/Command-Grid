@@ -25,6 +25,10 @@ public class Unit : MonoBehaviour
     public bool IsBurned => burnTurns > 0;
 
     public bool isCharged = false;
+    public int nextAttackBonusDamage = 0;
+    public bool nextAttackAppliesBurn = false;
+    public int nextThunderBonusDamage = 0;
+    public bool isAnchoredThisTurn = false;
 
     public int shield = 0;
 
@@ -75,10 +79,21 @@ public class Unit : MonoBehaviour
         if (GetComponent<SpriteBillboard>() == null)
             gameObject.AddComponent<SpriteBillboard>();
 
-        // Limpiar barras de vida flotantes sobre el tablero (la vida se ve en el HUD y panel de unidades).
-        Canvas worldHpCanvas = GetComponentInChildren<Canvas>(true);
-        if (worldHpCanvas != null)
-            worldHpCanvas.gameObject.SetActive(false);
+        // Desactivar únicamente la barra de vida flotante (UnitWorldBar), manteniendo activo el Canvas del marcador de selección.
+        UnitWorldHUD worldHud = GetComponent<UnitWorldHUD>();
+        if (worldHud != null)
+            worldHud.enabled = false;
+
+        Transform worldBar = transform.Find("UnitWorldBar");
+        if (worldBar != null)
+            worldBar.gameObject.SetActive(false);
+
+        if (marker != null)
+        {
+            if (marker.transform.parent != null)
+                marker.transform.parent.gameObject.SetActive(true);
+            marker.SetActive(false);
+        }
 
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
@@ -116,6 +131,30 @@ public class Unit : MonoBehaviour
         convergenceUsed = false;
         resonanceAvailable = false;
         firstResonanceElement = Element.None;
+        nextAttackBonusDamage = 0;
+        nextAttackAppliesBurn = false;
+        nextThunderBonusDamage = 0;
+        isAnchoredThisTurn = false;
+    }
+
+    /// <summary>Calcula el rango de movimiento efectivo hacia una casilla sumando zonas y aura del Comandante.</summary>
+    public int GetAvailableMovementForCell(Vector2Int destinationCell)
+    {
+        int availableMovement = EffectZone.GetMovementRange(this, destinationCell);
+        if (owner != null)
+            availableMovement += owner.GetCommanderExtraMoves();
+
+        return Mathf.Max(0, availableMovement);
+    }
+
+    /// <summary>Indica si la unidad puede moverse legalmente a la casilla indicada en este momento.</summary>
+    public bool CanMoveToCell(TileClick destinationTile)
+    {
+        if (destinationTile == null || !destinationTile.IsFree() || !CanAct() || hasMovedThisTurn || isMoving || deathHandled)
+            return false;
+
+        int distance = GridControler.GetGridDistance(currentCell, destinationTile.cellCoords);
+        return distance > 0 && distance <= GetAvailableMovementForCell(destinationTile.cellCoords);
     }
 
     public void MoveTo(Vector2Int cell)
@@ -135,15 +174,10 @@ public class Unit : MonoBehaviour
             }
         }
 
-        int distance = Mathf.Abs(cell.x - currentCell.x) +
-                       Mathf.Abs(cell.y - currentCell.y);
+        int distance = GridControler.GetGridDistance(currentCell, cell);
+        int availableMovement = GetAvailableMovementForCell(cell);
 
-        // Obtener el movimiento permitido considerando las zonas y el aura del Comandante.
-        int availableMovement = EffectZone.GetMovementRange(this, cell);
-        if (owner != null)
-            availableMovement += owner.GetCommanderExtraMoves();
-
-        if (distance > availableMovement)
+        if (distance <= 0 || distance > availableMovement)
         {
             Debug.Log("No podés moverte tan lejos.");
             if (owner != null && owner.ownerType == Owner.Player)
@@ -414,7 +448,25 @@ public class Unit : MonoBehaviour
     public void SetSelected(bool isSelected)
     {
         if (marker != null)
+        {
+            if (isSelected && marker.transform.parent != null && !marker.transform.parent.gameObject.activeSelf)
+                marker.transform.parent.gameObject.SetActive(true);
             marker.SetActive(isSelected);
+        }
+    }
+
+    /// <summary>Limpia quemaduras, petrificación y carga eléctrica sobre esta unidad.</summary>
+    public void CleanseNegativeStates()
+    {
+        bool hadAny = isPetrified || burnTurns > 0 || isCharged;
+        isPetrified = false;
+        petrifiedTurns = 0;
+        burnTurns = 0;
+        burnDamagePerTurn = 1;
+        isCharged = false;
+
+        if (hadAny)
+            BattleLogUI.Log($"{CleanUnitName()} limpió sus estados negativos.", BattleLogUI.LogCategory.System);
     }
 
     public void Petrify(int turns)

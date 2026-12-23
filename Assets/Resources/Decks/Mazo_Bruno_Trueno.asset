@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ee08f2278c7bf74abeeb45a048d1d14, type: 3}
+  m_Name: Mazo_Bruno_Trueno
+  m_EditorClassIdentifier: Assembly-CSharp::DeckPresetSO
+  deckName: Tormenta de Bruno
+  description: "Velocidad el\xE9ctrica: cadenas de rel\xE1mpagos, flechas perforantes
+    y estado Cargado."
+  accentColor: {r: 0.76, g: 0.56, b: 1, a: 1}
+  icon: {fileID: 0}
+  isSubDeck: 1
+  cards:
+  - {fileID: 11400000, guid: 564b1fa92276b8d43bf647b0f8163169, type: 2}
+  - {fileID: 11400000, guid: 564b1fa92276b8d43bf647b0f8163169, type: 2}
+  - {fileID: 11400000, guid: 7ac7708f1fb86574d8d46ad4de2859fe, type: 2}
+  - {fileID: 11400000, guid: 7ac7708f1fb86574d8d46ad4de2859fe, type: 2}
+  - {fileID: 11400000, guid: ccaa1dd65af4de749ad7b67fb3ce36a0, type: 2}
+  - {fileID: 11400000, guid: ccaa1dd65af4de749ad7b67fb3ce36a0, type: 2}
+  - {fileID: 11400000, guid: bef779064a939d048934cec3e6401b18, type: 2}
+  - {fileID: 11400000, guid: 5e80b2c55d530d145ad5aec2801abe02, type: 2}
+  - {fileID: 11400000, guid: 5e80b2c55d530d145ad5aec2801abe02, type: 2}
+  - {fileID: 11400000, guid: e539056f8c5ec3646b97ad3cac286aaa, type: 2}
+  - {fileID: 11400000, guid: f5fb16a1fa25a6840bc3c6e51b4a8ec8, type: 2}
+  - {fileID: 11400000, guid: 9e4454822d9b4d8438df0454ebf8db38, type: 2}
+  - {fileID: 11400000, guid: 71769ab1876306848bef3588dbb20c7f, type: 2}

@@ -3359,8 +3359,10 @@ MonoBehaviour:
   currentPoints: 0
   maxPoints: 10
   turnNumber: 1
+  pendingManaPenalty: 0
   selectedUnit: {fileID: 0}
   units: []
+  activeCommanderData: {fileID: 0}
   playerNameHudText: {fileID: 0}
 --- !u!114 &568002728
 MonoBehaviour:
@@ -4869,8 +4871,10 @@ MonoBehaviour:
   currentPoints: 0
   maxPoints: 10
   turnNumber: 1
+  pendingManaPenalty: 0
   selectedUnit: {fileID: 0}
   units: []
+  activeCommanderData: {fileID: 0}
   playerNameHudText: {fileID: 529281076}
 --- !u!4 &802497291
 Transform:
@@ -5203,6 +5207,84 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 839986709}
   m_CullTransparentMesh: 1
+--- !u!1 &852437329
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 852437330}
+  - component: {fileID: 852437332}
+  - component: {fileID: 852437331}
+  m_Layer: 0
+  m_Name: EnemySummonedUnitsBar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &852437330
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 852437329}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1116533872}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -18, y: -270}
+  m_SizeDelta: {x: 220, y: 240}
+  m_Pivot: {x: 1, y: 1}
+--- !u!114 &852437331
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 852437329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 546ebd2a75223a648a9bbada8bd33581, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SummonedUnitsBarUI
+  barOwner: 1
+  slotsContainer: {fileID: 852437330}
+  slotPrefab: {fileID: 8116994069740097660, guid: 7eb05856b048885469ab6e00ff712a44, type: 3}
+--- !u!114 &852437332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 852437329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 2
+  m_Spacing: 6
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &858696724
 GameObject:
   m_ObjectHideFlags: 0
@@ -7146,7 +7228,7 @@ MonoBehaviour:
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0.35
+  m_MatchWidthOrHeight: 0.5
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -7213,6 +7295,7 @@ RectTransform:
   - {fileID: 354471114}
   - {fileID: 236991034}
   - {fileID: 1289706232}
+  - {fileID: 852437330}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -7250,6 +7333,7 @@ MonoBehaviour:
   - {fileID: 267264014}
   - {fileID: 236991034}
   - {fileID: 1289706232}
+  - {fileID: 852437330}
 --- !u!1 &1118282965
 GameObject:
   m_ObjectHideFlags: 0
@@ -8016,7 +8100,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -192, y: 12}
+  m_AnchoredPosition: {x: -174, y: -112}
   m_SizeDelta: {x: 348, y: 224}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1162647656
@@ -8901,7 +8985,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 24, y: -245}
+  m_AnchoredPosition: {x: 23.747, y: -270}
   m_SizeDelta: {x: 220, y: 240}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1289706233
@@ -8916,6 +9000,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 546ebd2a75223a648a9bbada8bd33581, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SummonedUnitsBarUI
+  barOwner: 0
   slotsContainer: {fileID: 1289706232}
   slotPrefab: {fileID: 8116994069740097660, guid: 7eb05856b048885469ab6e00ff712a44, type: 3}
 --- !u!114 &1289706234
@@ -13371,6 +13456,9 @@ MonoBehaviour:
   player: {fileID: 802497290}
   iAEnemy: {fileID: 568002726}
   enemy: {fileID: 568002727}
+  playerAvatarImage: {fileID: 108613516}
+  enemyAvatarImage: {fileID: 332511324}
+  enemyNameHudText: {fileID: 1841209789}
 --- !u!4 &1938737407
 Transform:
   m_ObjectHideFlags: 0

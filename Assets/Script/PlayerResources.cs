@@ -10,6 +10,7 @@ public class PlayerResources : MonoBehaviour
     public int currentPoints;
     public int maxPoints = 8;
     public int turnNumber = 1;
+    public int pendingManaPenalty = 0;
 
     public Unit selectedUnit;
 
@@ -185,6 +186,13 @@ public class PlayerResources : MonoBehaviour
             {
                 BattleLogUI.Log($"{ownerName} recibe +{summonedBonus} PC por unidades en campo.", BattleLogUI.LogCategory.System);
             }
+        }
+
+        if (pendingManaPenalty > 0)
+        {
+            currentPoints = Mathf.Max(0, currentPoints - pendingManaPenalty);
+            BattleLogUI.Log($"{ownerName} pierde {pendingManaPenalty} PC por Bobina Oculta.", BattleLogUI.LogCategory.System);
+            pendingManaPenalty = 0;
         }
 
         // Pasivas que se activan al comenzar el turno.

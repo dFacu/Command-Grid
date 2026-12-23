@@ -49,11 +49,10 @@ public class AIAnalyzer
                 if (enemy == null || enemy.owner != playerOwner || enemy.IsImmuneToCardEffects())
                     continue;
 
-                // Comprobar alcance.
-                float distance = Vector2.Distance(ally.currentCell, enemy.currentCell);
-
-                if (distance > card.distance)
+                // Comprobar alcance con la misma regla del tablero.
+                if (!GridControler.IsCellInCardCastRange(card, ally, enemy.currentCell))
                     continue;
+                float distance = GridControler.GetGridDistance(ally.currentCell, enemy.currentCell);
 
                 // Calcular daño incluyendo bonus de zonas y Ascenso.
                 int damage = card.value +
@@ -137,11 +136,10 @@ public class AIAnalyzer
                 if (missingHealth <= 0)
                     continue;
 
-                // Comprobar alcance.
-                float distance = Vector2.Distance(source.currentCell, target.currentCell);
-
-                if (distance > card.distance)
+                // Comprobar alcance con la misma regla del tablero.
+                if (!GridControler.IsCellInCardCastRange(card, source, target.currentCell))
                     continue;
+                float distance = GridControler.GetGridDistance(source.currentCell, target.currentCell);
 
                 // Calcular curación real, sin superar la vida máxima.
                 int actualHeal = Mathf.Min(
@@ -216,10 +214,9 @@ public class AIAnalyzer
 
                 // Comprobar alcance entre quien aplica el escudo
                 // y quien lo recibe.
-                float distance = Vector2.Distance(source.currentCell, target.currentCell);
-
-                if (distance > card.distance)
+                if (!GridControler.IsCellInCardCastRange(card, source, target.currentCell))
                     continue;
+                float distance = GridControler.GetGridDistance(source.currentCell, target.currentCell);
 
                 // Calcular qué tan vulnerable está la unidad.
                 float missingHealthRatio =
@@ -338,10 +335,9 @@ public class AIAnalyzer
                         continue;
 
                     // Comprobar distancia entre la unidad y el centro del área.
-                    float distance = Vector2.Distance(source.currentCell, tile.cellCoords);
-
-                    if (distance > card.distance)
+                    if (!GridControler.IsCellInCardCastRange(card, source, tile.cellCoords))
                         continue;
+                    float distance = GridControler.GetGridDistance(source.currentCell, tile.cellCoords);
 
                     // Obtener las casillas afectadas usando tu sistema actual.
                     List<TileClick> affectedTiles =
@@ -660,8 +656,7 @@ public class AIAnalyzer
                     TileClick tile = grid.GetTile(new Vector2Int(x, y));
                     if (tile == null || !tile.IsFree() || tile.hasTrap) continue;
 
-                    float dist = Vector2.Distance(source.currentCell, tile.cellCoords);
-                    if (!globalRange && dist > card.distance) continue;
+                    if (!GridControler.IsCellInCardCastRange(card, source, tile.cellCoords)) continue;
 
                     float minEnemyDist = float.MaxValue;
                     foreach (GameObject eObj in playerOwner.units)
@@ -760,7 +755,7 @@ public class AIAnalyzer
                 Unit target = tObj.GetComponent<Unit>();
                 if (target == null || target.IsImmuneToCardEffects() || target.hasAscension) continue;
                 if (target.GetComponent<Commander>() != null) continue;
-                if (Vector2.Distance(source.currentCell, target.currentCell) > card.distance) continue;
+                if (!GridControler.IsCellInCardCastRange(card, source, target.currentCell)) continue;
 
                 int score = 35 + target.health * 2;
                 if (best == null || score > best.score)
@@ -786,7 +781,7 @@ public class AIAnalyzer
                 if (eObj == null) continue;
                 Unit target = eObj.GetComponent<Unit>();
                 if (target == null || target.IsImmuneToCardEffects() || target.isPetrified) continue;
-                if (Vector2.Distance(source.currentCell, target.currentCell) > card.distance) continue;
+                if (!GridControler.IsCellInCardCastRange(card, source, target.currentCell)) continue;
 
                 int score = 40 + (target.hasAscension ? 35 : 0) + target.health;
                 if (best == null || score > best.score)
@@ -843,11 +838,10 @@ public class AIAnalyzer
                     if (tile == null)
                         continue;
 
-                    float distance = Vector2.Distance(source.currentCell, tile.cellCoords);
-
-                    if (distance > card.distance)
+                    if (!GridControler.IsCellInCardCastRange(card, source, tile.cellCoords))
                         continue;
 
+                    float distance = GridControler.GetGridDistance(source.currentCell, tile.cellCoords);
                     int score = 0;
                     int alliesBenefited = 0;
                     int enemiesAffected = 0;
